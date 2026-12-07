@@ -1,0 +1,20 @@
+/* Service worker do O Ritual: deixa o app abrir rápido e funcionar como app instalado.
+   Páginas e código: busca sempre a versão nova na internet e só usa a cópia guardada
+   quando estiver sem conexão. Os dados (Supabase) nunca ficam guardados aqui. */
+const VERSAO = "oritual-v1";
+const ARQUIVOS = ["./", "index.html", "style.css", "app.js", "config.js", "manifest.webmanifest", "icones/icone-192.png", "icones/apple-touch-icon.png"];
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(VERSAO).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
+});
+self.addEventListener("activate", (e) => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSAO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener("fetch", (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== "GET" || url.origin !== location.origin) return; // Supabase e fontes: direto da internet
+  e.respondWith(
+    fetch(e.request).then(r => { const copia = r.clone(); caches.open(VERSAO).then(c => c.put(e.request, copia)); return r; })
+      .catch(() => caches.match(e.request).then(r => r || caches.match("./")))
+  );
+});

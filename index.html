@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Escondido do Google e de outros buscadores -->
+<meta name="robots" content="noindex, nofollow">
+<title>O Ritual</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#FAF9F7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="O Ritual">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icones/icone-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== Carregando (enquanto confere se você já está logada) ===== -->
+<div id="telaCarregando" class="carregando"><span class="logo-anel"></span></div>
+
+<!-- ===== Login: primeira tela, sem cadastro ===== -->
+<main id="telaLogin" class="login oculto">
+  <h1 class="login-titulo" data-app-nome>O Ritual</h1>
+  <p class="login-frase" data-app-frase></p>
+  <form id="formLogin" autocomplete="on" novalidate>
+    <label class="campo"><span>E-mail</span><input type="email" id="loginEmail" autocomplete="username" inputmode="email" required></label>
+    <label class="campo"><span>Senha</span><input type="password" id="loginSenha" autocomplete="current-password" required></label>
+    <button type="submit" class="btn" id="botaoEntrar">Entrar</button>
+    <p class="aviso-erro oculto" id="loginErro" role="alert"></p>
+  </form>
+  <p class="nota">Sem cadastro: só a sua conta entra.</p>
+</main>
+
+<!-- ===== App (só aparece com login) ===== -->
+<div id="telaApp" class="app oculto">
+  <main class="conteudo" id="conteudo"></main>
+  <nav class="abas" aria-label="Abas do app">
+    <button type="button" class="aba" data-aba="hoje"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Hoje</button>
+    <button type="button" class="aba" data-aba="treino"><svg viewBox="0 0 24 24"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg>Treino</button>
+    <button type="button" class="aba" data-aba="dieta"><svg viewBox="0 0 24 24"><path d="M5 11h14a7 7 0 0 1-14 0zM9 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"/></svg>Dieta</button>
+    <button type="button" class="aba" data-aba="cuidados"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg>Cuidados</button>
+    <button type="button" class="aba" data-aba="mais"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>Mais</button>
+  </nav>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
