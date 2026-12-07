@@ -1,5 +1,5 @@
 /* =========================================================================
-   O Ritual — base do app (Etapa 2): login, abas e exportar dados.
+   RotinaLab — base do app (Etapa 2): login, abas e exportar dados.
    As telas de cada aba entram nas próximas etapas.
    ========================================================================= */
 (function(){
@@ -15,8 +15,8 @@
   const ehLocal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   const modoPrevia = ehLocal && new URLSearchParams(location.search).has("previa");
 
-  document.title = APP.nome || "O Ritual";
-  document.querySelectorAll("[data-app-nome]").forEach(el => { el.textContent = APP.nome || "O Ritual"; });
+  document.title = APP.nome || "RotinaLab";
+  document.querySelectorAll("[data-app-nome]").forEach(el => { el.textContent = APP.nome || "RotinaLab"; });
   document.querySelectorAll("[data-app-frase]").forEach(el => { el.textContent = APP.frase || ""; });
 
   const configurado = !!(APP.supabaseUrl && APP.supabaseChave && window.supabase);
@@ -81,7 +81,7 @@
     treino: () => `<div class="cab"><small>treino</small><h2>Treino</h2></div>${emBreve("Treinos, cargas, cronômetro e cardio guiado", "Etapa 4")}`,
     dieta: () => `<div class="cab"><small>dieta</small><h2>Dieta</h2></div>${emBreve("Plano por refeição e metas", "Etapa 7")}`,
     cuidados: () => `<div class="cab"><small>cabelo e skincare</small><h2>Cuidados</h2></div>${emBreve("Cronograma capilar e skincare", "Etapa 8")}`,
-    mais: () => `<div class="cab"><small>${esc(APP.nome || "O Ritual")}</small><h2>Mais</h2></div>
+    mais: () => `<div class="cab"><small>${esc(APP.nome || "RotinaLab")}</small><h2>Mais</h2></div>
       <div class="c menu">
         ${itemMenu("corpo", "Corpo", "peso, medidas, relatório em PDF", "", false)}
         ${itemMenu("noite", "Noite", "sono, meditação, gratidão", "", false)}
@@ -92,7 +92,7 @@
         ${itemMenu("exportar", "Exportar meus dados", "cópia de segurança em JSON", "exportar", true)}
       </div>
       <button type="button" class="link-sair" data-acao="sair">Sair da conta</button>
-      <p class="versao">${esc(APP.nome || "O Ritual")} · versão ${VERSAO_APP}</p>`
+      <p class="versao">${esc(APP.nome || "RotinaLab")} · versão ${VERSAO_APP}</p>`
   };
 
   function abrirAba(aba){

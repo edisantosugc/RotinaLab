@@ -1,4 +1,4 @@
-# O Ritual
+# RotinaLab
 
 App pessoal de rotina saudável (app web instalável no iPhone).
 

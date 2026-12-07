@@ -1,6 +1,6 @@
 {
-  "name": "O Ritual",
-  "short_name": "O Ritual",
+  "name": "RotinaLab",
+  "short_name": "RotinaLab",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

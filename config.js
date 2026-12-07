@@ -10,7 +10,7 @@
      NUNCA coloque aqui a chave "service_role" / "secret".
    ========================================================================= */
 window.APP = {
-  nome: "O Ritual",
+  nome: "RotinaLab",
   frase: "sua rotina, um dia de cada vez",
   supabaseUrl: "https://xyfgqoyeqmrungupkbbh.supabase.co",
   supabaseChave: "sb_publishable_cyW5ywMFLo2Ai21Q5_NfCw_WJ5RzrES"  // chave pública (publishable)

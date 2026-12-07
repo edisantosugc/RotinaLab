@@ -1,4 +1,4 @@
-/* Service worker do O Ritual: deixa o app abrir rápido e funcionar como app instalado.
+/* Service worker do RotinaLab: deixa o app abrir rápido e funcionar como app instalado.
    Páginas e código: busca sempre a versão nova na internet e só usa a cópia guardada
    quando estiver sem conexão. Os dados (Supabase) nunca ficam guardados aqui. */
 const VERSAO = "oritual-v1";
