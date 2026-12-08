@@ -17,10 +17,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
+<!-- Versão dos arquivos (?v=): suba o número a cada publicação pra o celular pegar a versão nova -->
 <!-- ===== Carregando (enquanto confere se você já está logada) ===== -->
 <div id="telaCarregando" class="carregando"><span class="logo-anel"></span></div>
 
@@ -37,6 +38,9 @@
   <p class="nota">Sem cadastro: só a sua conta entra.</p>
 </main>
 
+<!-- ===== Primeiro acesso (perguntas, uma por tela) ===== -->
+<main id="telaPrimeiroAcesso" class="pa oculto"></main>
+
 <!-- ===== App (só aparece com login) ===== -->
 <div id="telaApp" class="app oculto">
   <main class="conteudo" id="conteudo"></main>
@@ -50,7 +54,9 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
-<script src="config.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=3"></script>
+<script src="app.js?v=3"></script>
+<script src="primeiro-acesso.js?v=3"></script>
+<script src="hoje.js?v=3"></script>
 </body>
 </html>

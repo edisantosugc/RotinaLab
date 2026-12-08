@@ -1,15 +1,15 @@
 /* =========================================================================
-   RotinaLab — base do app (Etapa 2): login, abas e exportar dados.
-   As telas de cada aba entram nas próximas etapas.
+   RotinaLab — núcleo do app: login, abas, configurações e exportar dados.
+   Cada aba tem o seu arquivo (hoje.js, primeiro-acesso.js...).
    ========================================================================= */
 (function(){
   "use strict";
   const APP = window.APP || {};
   const $ = (id) => document.getElementById(id);
-  const VERSAO_APP = "0.1 · base";
+  const VERSAO_APP = "0.2 · primeiro acesso + Hoje";
 
-  // Tabelas do app (cada etapa acrescenta as suas aqui) — usadas no "Exportar meus dados"
-  const TABELAS = ["ritual_perfil"];
+  // Tabelas do app (cada etapa acrescenta as suas) — usadas no "Exportar meus dados"
+  const TABELAS = ["ritual_perfil", "ritual_pesos", "ritual_produtos", "ritual_skincare_passos", "ritual_plano", "ritual_rotina_itens", "ritual_rotina_marcas", "ritual_agua"];
 
   // Prévia local sem login (só no computador, nunca no endereço publicado)
   const ehLocal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -24,16 +24,56 @@
     auth: { persistSession: true, autoRefreshToken: true, storageKey: "oritual-sessao" }
   }) : null;
 
-  function mostrar(tela){
-    ["telaCarregando", "telaLogin", "telaApp"].forEach(id => $(id).classList.toggle("oculto", id !== tela));
-  }
+  /* ---------------- utilidades compartilhadas (window.RL) ---------------- */
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   function avisar(texto){
     const t = document.createElement("div");
     t.className = "toast"; t.textContent = texto;
     document.body.appendChild(t);
     setTimeout(() => t.remove(), 2600);
   }
-  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // Data no fuso do celular (AAAA-MM-DD)
+  function diaISO(d){
+    const x = d || new Date();
+    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  }
+  // Folha que sobe de baixo (formulários curtos)
+  function abrirFolha(html, aoAbrir){
+    fecharFolha();
+    const veu = document.createElement("div");
+    veu.className = "veu"; veu.id = "folhaVeu";
+    veu.innerHTML = `<div class="folha" role="dialog" aria-modal="true"><div class="puxador"></div>${html}</div>`;
+    veu.addEventListener("click", (e) => { if (e.target === veu) fecharFolha(); });
+    document.body.appendChild(veu);
+    document.body.classList.add("sem-rolagem");
+    if (aoAbrir) aoAbrir(veu.querySelector(".folha"));
+  }
+  function fecharFolha(){
+    const v = $("folhaVeu");
+    if (v) v.remove();
+    document.body.classList.remove("sem-rolagem");
+  }
+  const estado = { usuario: null, perfil: null };
+  async function carregarPerfil(){
+    if (!db || !estado.usuario){ estado.perfil = null; return null; }
+    const { data } = await db.from("ritual_perfil").select("*").eq("user_id", estado.usuario.id).maybeSingle();
+    estado.perfil = data || null;
+    return estado.perfil;
+  }
+  async function salvarPerfil(campos){
+    if (!db || !estado.usuario) return false;
+    const linha = Object.assign({ user_id: estado.usuario.id, updated_at: new Date().toISOString() }, campos);
+    const { data, error } = await db.from("ritual_perfil").upsert(linha, { onConflict: "user_id" }).select().maybeSingle();
+    if (error){ console.error(error); avisar("Não deu pra salvar agora. Confere a internet."); return false; }
+    estado.perfil = data;
+    return true;
+  }
+  window.RL = { APP, db, esc, avisar, diaISO, abrirFolha, fecharFolha, estado, carregarPerfil, salvarPerfil, modoPrevia,
+    abrirAba: (a) => abrirAba(a), abrirApp: () => abrirApp() };
+
+  function mostrar(tela){
+    ["telaCarregando", "telaLogin", "telaApp", "telaPrimeiroAcesso"].forEach(id => { const el = $(id); if (el) el.classList.toggle("oculto", id !== tela); });
+  }
 
   /* ---------------- login ---------------- */
   function traduzirErro(msg){
@@ -50,15 +90,15 @@
     const email = $("loginEmail").value.trim(), senha = $("loginSenha").value;
     if (!email || !senha){ erro.textContent = "Preencha e-mail e senha."; erro.classList.remove("oculto"); return; }
     botao.disabled = true; botao.textContent = "Entrando...";
-    const { error } = await db.auth.signInWithPassword({ email, password: senha });
+    const { data, error } = await db.auth.signInWithPassword({ email, password: senha });
     botao.disabled = false; botao.textContent = "Entrar";
     if (error){ erro.textContent = traduzirErro(error.message); erro.classList.remove("oculto"); return; }
     $("loginSenha").value = "";
-    abrirApp();
+    estado.usuario = data.user;
+    entrar();
   });
 
   /* ---------------- abas ---------------- */
-  const hojeTexto = () => new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   const emBreve = (titulo, etapa) => `<div class="c em-breve"><b>${titulo}</b>Chega na ${etapa}.</div>`;
   const ICONES = {
     corpo: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
@@ -66,8 +106,8 @@
     plano: '<path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.4 6.8 19.2l1-5.9L3.5 9.2l5.9-.8z"/>',
     comprar: '<path d="M6 6h15l-1.5 9h-12zM6 6L5 3H2"/>',
     atalho: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
-    config: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
-    exportar: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>'
+    exportar: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+    refazer: '<path d="M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4"/>'
   };
   const itemMenu = (ic, nome, sub, acao, pronto) => `
     <button type="button" class="item" ${pronto ? `data-acao="${acao}"` : "disabled"}>
@@ -77,28 +117,31 @@
     </button>`;
 
   const TELAS = {
-    hoje: () => `<div class="cab"><small>${hojeTexto()}</small><h2>Bom dia</h2></div>${emBreve("Sua rotina do dia", "Etapa 3 (primeiro acesso + Hoje)")}`,
-    treino: () => `<div class="cab"><small>treino</small><h2>Treino</h2></div>${emBreve("Treinos, cargas, cronômetro e cardio guiado", "Etapa 4")}`,
-    dieta: () => `<div class="cab"><small>dieta</small><h2>Dieta</h2></div>${emBreve("Plano por refeição e metas", "Etapa 7")}`,
-    cuidados: () => `<div class="cab"><small>cabelo e skincare</small><h2>Cuidados</h2></div>${emBreve("Cronograma capilar e skincare", "Etapa 8")}`,
-    mais: () => `<div class="cab"><small>${esc(APP.nome || "RotinaLab")}</small><h2>Mais</h2></div>
+    hoje: (el) => { if (window.RL_Hoje) window.RL_Hoje.render(el); else el.innerHTML = emBreve("Hoje", "Etapa 3"); },
+    treino: (el) => { el.innerHTML = `<div class="cab"><small>treino</small><h2>Treino</h2></div>${emBreve("Treinos, cargas, cronômetro e cardio guiado", "Etapa 4")}`; },
+    dieta: (el) => { el.innerHTML = `<div class="cab"><small>dieta</small><h2>Dieta</h2></div>${emBreve("Plano por refeição e metas", "Etapa 7")}`; },
+    cuidados: (el) => { el.innerHTML = `<div class="cab"><small>cabelo e skincare</small><h2>Cuidados</h2></div>${emBreve("Cronograma capilar e skincare", "Etapa 8")}`; },
+    mais: (el) => { el.innerHTML = `<div class="cab"><small>${esc(APP.nome || "RotinaLab")}</small><h2>Mais</h2></div>
       <div class="c menu">
         ${itemMenu("corpo", "Corpo", "peso, medidas, relatório em PDF", "", false)}
         ${itemMenu("noite", "Noite", "sono, meditação, gratidão", "", false)}
         ${itemMenu("plano", "Meu Plano 2027", "metas do ano e figurinhas", "", false)}
         ${itemMenu("comprar", "Comprar", "produtos acabando", "", false)}
         ${itemMenu("atalho", "Atalho do iPhone", "passos, calorias e sono", "", false)}
-        ${itemMenu("config", "Configurações", "rotina, metas, nome do app", "", false)}
+        ${itemMenu("refazer", "Revisar o primeiro acesso", "mudar suas respostas (nada é apagado)", "refazer", true)}
         ${itemMenu("exportar", "Exportar meus dados", "cópia de segurança em JSON", "exportar", true)}
       </div>
       <button type="button" class="link-sair" data-acao="sair">Sair da conta</button>
-      <p class="versao">${esc(APP.nome || "RotinaLab")} · versão ${VERSAO_APP}</p>`
+      <p class="versao">${esc(APP.nome || "RotinaLab")} · versão ${VERSAO_APP}</p>`; }
   };
 
   function abrirAba(aba){
     if (!TELAS[aba]) aba = "hoje";
     document.querySelectorAll(".aba").forEach(b => b.classList.toggle("on", b.dataset.aba === aba));
-    $("conteudo").innerHTML = TELAS[aba]();
+    const el = $("conteudo");
+    el.onclick = null; // cada aba coloca o seu
+    el.innerHTML = "";
+    TELAS[aba](el);
     window.scrollTo(0, 0);
     if (location.hash !== "#" + aba) history.replaceState(null, "", "#" + aba);
   }
@@ -109,14 +152,14 @@
 
   /* ---------------- exportar meus dados (cópia de segurança) ---------------- */
   async function exportarDados(){
-    if (!db){ avisar("Na prévia não há dados pra exportar."); return; }
+    if (!db || !estado.usuario){ avisar("Na prévia não há dados pra exportar."); return; }
     const copia = { app: APP.nome, exportado_em: new Date().toISOString(), tabelas: {} };
     for (const t of TABELAS){
       const { data, error } = await db.from(t).select("*");
       copia.tabelas[t] = error ? { erro: error.message } : data;
     }
     const blob = new Blob([JSON.stringify(copia, null, 2)], { type: "application/json" });
-    const nome = `oritual-copia-${new Date().toISOString().slice(0, 10)}.json`;
+    const nome = `rotinalab-copia-${diaISO()}.json`;
     const arquivo = new File([blob], nome, { type: "application/json" });
     // No iPhone abre o menu de compartilhar (Salvar em Arquivos); no computador, baixa o arquivo
     if (navigator.canShare && navigator.canShare({ files: [arquivo] })){
@@ -133,9 +176,11 @@
     const b = e.target.closest("[data-acao]");
     if (!b) return;
     if (b.dataset.acao === "exportar") exportarDados();
+    if (b.dataset.acao === "refazer") abrirPrimeiroAcesso();
     if (b.dataset.acao === "sair"){
       if (!confirm("Sair da conta neste aparelho?")) return;
       if (db) await db.auth.signOut();
+      estado.usuario = null; estado.perfil = null;
       mostrar("telaLogin");
     }
   });
@@ -145,14 +190,34 @@
     mostrar("telaApp");
     abrirAba((location.hash || "#hoje").slice(1));
   }
+  function abrirPrimeiroAcesso(){
+    if (!window.RL_PrimeiroAcesso){ abrirApp(); return; }
+    mostrar("telaPrimeiroAcesso");
+    window.RL_PrimeiroAcesso.abrir($("telaPrimeiroAcesso"), () => abrirApp());
+  }
+  async function entrar(){
+    mostrar("telaCarregando");
+    await carregarPerfil();
+    const adiado = sessionStorage.getItem("rl-primeiro-acesso-depois") === "1";
+    if ((!estado.perfil || !estado.perfil.onboarding_concluido) && !adiado) abrirPrimeiroAcesso();
+    else abrirApp();
+  }
   async function iniciar(){
-    if (modoPrevia){ abrirApp(); return; }
+    if (modoPrevia){
+      if (new URLSearchParams(location.search).get("previa") === "primeiro-acesso") abrirPrimeiroAcesso();
+      else abrirApp();
+      return;
+    }
     if (!db){ mostrar("telaLogin"); return; }
     const { data } = await db.auth.getSession();
-    if (data && data.session) abrirApp(); else mostrar("telaLogin");
-    db.auth.onAuthStateChange((evento, sessao) => { if (!sessao && evento === "SIGNED_OUT") mostrar("telaLogin"); });
+    if (data && data.session){ estado.usuario = data.session.user; entrar(); }
+    else mostrar("telaLogin");
+    db.auth.onAuthStateChange((evento, sessao) => {
+      if (!sessao && evento === "SIGNED_OUT"){ estado.usuario = null; mostrar("telaLogin"); }
+    });
   }
-  iniciar();
+  // espera os arquivos das abas carregarem antes de começar
+  window.addEventListener("load", iniciar);
 
   if ("serviceWorker" in navigator && !ehLocal) navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
