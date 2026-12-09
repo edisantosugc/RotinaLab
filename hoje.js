@@ -13,7 +13,7 @@
   const IDEIAS = ["Passeio com o pet", "Duolingo", "Leitura", "LinkedIn", "Alongamento"];
 
   let el = null;
-  const s = { itens: [], feitos: new Set(), datasComMarca: new Set(), agua: 0, aguaMeta: 8, plano: null, treinosAno: 0, passos: { manha: 0, noite: 0 }, editando: false, carregado: false };
+  const s = { itens: [], feitos: new Set(), datasComMarca: new Set(), agua: 0, aguaMeta: 8, plano: null, treinosAno: 0, cardiosAno: 0, passos: { manha: 0, noite: 0 }, editando: false, carregado: false };
   const db = () => (RL.estado.usuario ? RL.db : null);
   const hoje = () => RL.diaISO();
 
@@ -30,7 +30,7 @@
           { id: "4", nome: "Refeições", periodo: "dia", tipo: "refeicoes", dias: [0, 1, 2, 3, 4, 5, 6], ordem: 1 },
           { id: "5", nome: "Dormir às 23:00", periodo: "noite", tipo: "sono", horario: "23:00", dias: [0, 1, 2, 3, 4, 5, 6], ordem: 1 }
         ];
-        s.plano = { meta_treinos: 240 };
+        s.plano = { meta_treinos: 240, meta_cardios: 300 };
       }
       s.carregado = true; return;
     }
@@ -52,13 +52,16 @@
     s.passos = { manha: 0, noite: 0 };
     (passos.data || []).forEach(p => { s.passos[p.periodo] = (s.passos[p.periodo] || 0) + 1; });
     // treinos do ano do plano (contam a partir de 1º de janeiro)
-    s.treinosAno = 0;
+    s.treinosAno = 0; s.cardiosAno = 0;
     if (s.plano && new Date().getFullYear() >= ANO_PLANO){
-      const idsTreino = s.itens.filter(i => i.tipo === "treino").map(i => i.id);
-      if (idsTreino.length){
-        const { count } = await b.from("ritual_rotina_marcas").select("id", { count: "exact", head: true }).eq("user_id", uid).in("item_id", idsTreino).gte("data", `${ANO_PLANO}-01-01`).lte("data", `${ANO_PLANO}-12-31`);
-        s.treinosAno = count || 0;
-      }
+      // dias do ano com o item marcado (treino e cardio contam separados)
+      const diasDoTipo = async (tipo) => {
+        const ids = s.itens.filter(i => i.tipo === tipo).map(i => i.id);
+        if (!ids.length) return 0;
+        const { data } = await b.from("ritual_rotina_marcas").select("data").eq("user_id", uid).in("item_id", ids).gte("data", `${ANO_PLANO}-01-01`).lte("data", `${ANO_PLANO}-12-31`);
+        return new Set((data || []).map(m => m.data)).size;
+      };
+      [s.treinosAno, s.cardiosAno] = await Promise.all([diasDoTipo("treino"), diasDoTipo("cardio")]);
     }
     s.carregado = true;
   }
@@ -92,10 +95,14 @@
     const seq = diasSeguidos();
     const data = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
     let plano = "";
-    if (s.plano && s.plano.meta_treinos){
+    if (s.plano && (s.plano.meta_treinos || s.plano.meta_cardios)){
       const antes = new Date().getFullYear() < ANO_PLANO;
-      const pct = Math.min(100, Math.round(s.treinosAno / s.plano.meta_treinos * 100));
-      plano = `<div class="c plano-mini"><div class="linha2"><span>Plano ${ANO_PLANO} · treinos</span><b>${s.treinosAno} de ${s.plano.meta_treinos}</b></div><div class="barra"><i style="width:${Math.max(pct, 1)}%"></i></div>${antes ? `<span class="sub">começa em 1º de janeiro de ${ANO_PLANO}</span>` : ""}</div>`;
+      const linha = (nome, feitos, meta, primeira) => {
+        if (!meta) return "";
+        const pct = Math.min(100, Math.round(feitos / meta * 100));
+        return `<div class="linha2 ${primeira ? "" : "mt12"}"><span>${nome}</span><b>${feitos} de ${meta} dias</b></div><div class="barra"><i style="width:${Math.max(pct, 1)}%"></i></div>`;
+      };
+      plano = `<div class="c plano-mini"><p class="secao" style="margin:0 0 6px">Plano ${ANO_PLANO}</p>${linha("Treinos", s.treinosAno, s.plano.meta_treinos, true)}${linha("Cardios", s.cardiosAno, s.plano.meta_cardios, !s.plano.meta_treinos)}${antes ? `<span class="sub">começa em 1º de janeiro de ${ANO_PLANO}</span>` : ""}</div>`;
     }
     const linhaItem = (it, i, lista) => {
       const ok = s.feitos.has(it.id);
