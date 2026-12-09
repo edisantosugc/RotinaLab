@@ -6,10 +6,10 @@
   "use strict";
   const APP = window.APP || {};
   const $ = (id) => document.getElementById(id);
-  const VERSAO_APP = "0.2 · primeiro acesso + Hoje";
+  const VERSAO_APP = "0.3 · Treino";
 
   // Tabelas do app (cada etapa acrescenta as suas) — usadas no "Exportar meus dados"
-  const TABELAS = ["ritual_perfil", "ritual_pesos", "ritual_produtos", "ritual_skincare_passos", "ritual_plano", "ritual_rotina_itens", "ritual_rotina_marcas", "ritual_agua"];
+  const TABELAS = ["ritual_perfil", "ritual_pesos", "ritual_produtos", "ritual_skincare_passos", "ritual_plano", "ritual_rotina_itens", "ritual_rotina_marcas", "ritual_agua", "ritual_programas", "ritual_treinos", "ritual_treino_sessoes", "ritual_cardios"];
 
   // Prévia local sem login (só no computador, nunca no endereço publicado)
   const ehLocal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -118,7 +118,7 @@
 
   const TELAS = {
     hoje: (el) => { if (window.RL_Hoje) window.RL_Hoje.render(el); else el.innerHTML = emBreve("Hoje", "Etapa 3"); },
-    treino: (el) => { el.innerHTML = `<div class="cab"><small>treino</small><h2>Treino</h2></div>${emBreve("Treinos, cargas, cronômetro e cardio guiado", "Etapa 4")}`; },
+    treino: (el) => { if (window.RL_Treino) window.RL_Treino.render(el); else el.innerHTML = emBreve("Treino", "Etapa 4"); },
     dieta: (el) => { el.innerHTML = `<div class="cab"><small>dieta</small><h2>Dieta</h2></div>${emBreve("Plano por refeição e metas", "Etapa 7")}`; },
     cuidados: (el) => { el.innerHTML = `<div class="cab"><small>cabelo e skincare</small><h2>Cuidados</h2></div>${emBreve("Cronograma capilar e skincare", "Etapa 8")}`; },
     mais: (el) => { el.innerHTML = `<div class="cab"><small>${esc(APP.nome || "RotinaLab")}</small><h2>Mais</h2></div>
@@ -137,6 +137,7 @@
 
   function abrirAba(aba){
     if (!TELAS[aba]) aba = "hoje";
+    if (window.RL_Treino) window.RL_Treino.sair(); // para cronômetros da aba Treino
     document.querySelectorAll(".aba").forEach(b => b.classList.toggle("on", b.dataset.aba === aba));
     const el = $("conteudo");
     el.onclick = null; // cada aba coloca o seu

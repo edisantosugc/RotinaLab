@@ -177,3 +177,70 @@ body.sem-rolagem{ overflow: hidden; }
 /* contorno de foco só pra quem navega pelo teclado (não aparece no toque/clique) */
 button:focus{ outline: none; }
 button:focus-visible{ outline: 2px solid var(--azul); outline-offset: 2px; }
+
+/* ===================== Etapa 4: Treino ===================== */
+.mt8{ margin-top: 8px; } .mt12{ margin-top: 12px; } .centro{ text-align: center; } .sem-mb{ margin-bottom: 0; }
+.seg-treino{ margin-bottom: 14px; }
+.seg2{ grid-template-columns: 1fr 1fr; margin: 10px 0 4px; }
+.cab.com-pil{ display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+.pil{ font-size: .78rem; font-weight: 600; background: var(--cinza); border: 0; border-radius: 999px; padding: 7px 12px; white-space: nowrap; cursor: pointer; min-height: 34px; }
+.pil-nav{ display: flex; gap: 6px; } .pil-nav .pil{ width: 38px; font-size: 1rem; padding: 0; }
+.aviso-prog b{ display: block; font-size: .95rem; }
+.bloco{ padding: 12px 14px 4px; }
+.bl-cab{ display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.bl-cab b{ font-size: .98rem; } .bl-cab span{ font-size: .78rem; color: var(--suave); text-align: right; }
+.instr{ font-size: .82rem; color: var(--suave); line-height: 1.4; margin: 6px 0 4px; font-style: italic; }
+.ex-linha{ display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 0; border: 0; border-top: 1px solid var(--linha); background: none; text-align: left; font-size: .94rem; min-height: 52px; }
+.ex-linha.toque{ cursor: pointer; }
+.ex-linha .txt{ flex: 1; min-width: 0; }
+.ex-linha .q{ font-size: .82rem; color: var(--suave); white-space: nowrap; }
+.ex-linha.ok .nome{ color: var(--suave); text-decoration: line-through; text-decoration-color: #B9B3AA; }
+.bloco > .btn{ margin-bottom: 10px; }
+.crono-c{ padding: 12px 14px; }
+.crono{ font-family: 'Fraunces', serif; font-variant-numeric: tabular-nums; font-size: 2.2rem; text-align: center; }
+.crono.grande{ font-size: 2.6rem; }
+.num-g{ font-family: 'Fraunces', serif; font-size: 1.6rem; }
+.num-p{ font-family: 'Fraunces', serif; font-size: 1.2rem; }
+.lista-treinos .op b{ font-size: .96rem; }
+/* séries */
+.serie{ display: grid; grid-template-columns: 30px 48px 1fr 48px 44px; gap: 6px; align-items: center; margin-top: 10px; }
+.serie-pc{ display: grid; grid-template-columns: 30px 1fr 44px; gap: 8px; align-items: center; margin-top: 10px; font-size: .94rem; }
+.serie .n, .serie-pc .n{ font-size: .8rem; color: var(--suave); font-weight: 600; }
+.mm{ width: 48px; height: 48px; border-radius: 14px; border: 1px solid var(--linha); background: #fff; font-size: 1.4rem; font-weight: 700; cursor: pointer; }
+.mm:active{ background: var(--cinza); }
+.kg{ text-align: center; font-family: 'Fraunces', serif; font-size: 1.25rem; }
+.kg small{ display: block; font-family: -apple-system, 'Inter', sans-serif; font-size: .7rem; color: var(--suave); }
+.ck-bt{ width: 44px; height: 44px; border: 0; background: none; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.mini-tempo{ min-height: 42px; padding: 8px; font-size: .9rem; }
+.dica{ font-size: .84rem; background: var(--dourado-claro); color: var(--dourado-texto); border-radius: 12px; padding: 10px 12px; margin: 12px 0 8px; line-height: 1.45; }
+/* tela cheia por cima das abas */
+.tela-cheia{ position: fixed; inset: 0; z-index: 15; background: var(--fundo); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: calc(16px + var(--topo-seguro)) 16px calc(24px + var(--baixo-seguro)); }
+.tela-cheia .miolo{ max-width: 560px; margin: 0 auto; min-height: 100%; }
+.corredor{ min-height: calc(100vh - 60px); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 8px; }
+.fase{ font-size: .82rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--tinta); }
+.fase.suave{ color: var(--suave); }
+.anel{ --pct: 0%; width: 220px; height: 220px; border-radius: 50%; background: conic-gradient(var(--azul) 0 var(--pct), var(--linha) var(--pct) 100%); display: flex; align-items: center; justify-content: center; margin: 18px 0; }
+.anel.leve{ background: conic-gradient(#9AA3D6 0 var(--pct), var(--linha) var(--pct) 100%); }
+.anel > div{ width: 194px; height: 194px; border-radius: 50%; background: var(--fundo); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.anel b{ font-family: 'Fraunces', serif; font-size: 3rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.anel span{ font-size: .8rem; color: var(--suave); }
+.rodadas{ display: flex; gap: 6px; justify-content: center; margin: 0 0 12px; }
+.rodadas i{ width: 10px; height: 10px; border-radius: 50%; background: var(--linha); display: block; }
+.rodadas i.f{ background: var(--azul); }
+.rodadas i.a{ background: #fff; border: 2px solid var(--azul); width: 10px; height: 10px; box-sizing: border-box; }
+.cr-nome{ font-size: 1.2rem; font-weight: 600; }
+.cr-prox{ font-size: .94rem; margin-top: 4px; }
+.cr-botoes{ width: 100%; max-width: 380px; margin-top: 18px; }
+/* calendário de constância */
+.cal{ display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; text-align: center; }
+.cal .h{ font-size: .66rem; font-weight: 600; color: var(--suave); padding-bottom: 2px; }
+.cal .d{ height: 42px; border-radius: 10px; background: #fff; border: 1px solid var(--linha); font-size: .8rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.cal .d i{ display: flex; gap: 3px; height: 6px; }
+.cal .d i b{ width: 6px; height: 6px; border-radius: 50%; background: var(--azul); display: block; }
+.cal .d i b.cd{ background: #9AA3D6; }
+.cal .d.v{ border: 0; background: none; }
+.cal .d.hj{ border-color: var(--tinta); border-width: 1.5px; }
+.leg{ display: flex; gap: 14px; font-size: .76rem; color: var(--suave); margin-top: 10px; }
+.leg span::before{ content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--azul); }
+.leg span.cd::before{ background: #9AA3D6; }
+.voltar-lista{ background: none; border: 0; color: var(--suave); font-size: .9rem; font-weight: 500; padding: 6px 0; margin: -4px 0 2px; cursor: pointer; }
