@@ -740,7 +740,7 @@
         const tipoDia = semana ? semana[dt.getDay()] : "cardio";
         if (tipoDia === "cardio" || tipoDia === "treino_cardio"){ espC++; if (comCardio.has(iso)) fezC++; }
       }
-      celulas.push(`<span class="d ${iso === h ? "hj" : ""}">${dia}<i>${comTreino.has(iso) ? "<b></b>" : ""}${comCardio.has(iso) ? '<b class="cd"></b>' : ""}</i></span>`);
+      celulas.push(`<button type="button" class="d ${iso === h ? "hj" : ""}" data-dia="${iso}" aria-label="Ver o dia ${dia}">${dia}<i>${comTreino.has(iso) ? "<b></b>" : ""}${comCardio.has(iso) ? '<b class="cd"></b>' : ""}</i></button>`);
     }
     const pct = (f, e) => e ? Math.min(100, Math.round(f / e * 100)) : null;
     const pT = pct(fezT, espT), pC = pct(fezC, espC);
@@ -755,8 +755,68 @@
       <div class="cab com-pil"><div><small>${MESES[ini.getMonth()]} de ${ini.getFullYear()}</small><h2>Constância</h2></div><span class="pil-nav"><button type="button" class="pil" data-mes="-1" aria-label="Mês anterior">‹</button><button type="button" class="pil" data-mes="1" aria-label="Próximo mês">›</button></span></div>
       <div class="c">${barra("Treinos", pT, fezT, espT)}${barra("Cardios", pC, fezC, espC)}</div>
       <div class="c"><div class="cal">${["D", "S", "T", "Q", "Q", "S", "S"].map(d => `<span class="h">${d}</span>`).join("")}${celulas.join("")}</div>
-        <div class="leg"><span>treino</span><span class="cd">cardio</span></div></div>
+        <div class="leg"><span>treino</span><span class="cd">cardio</span></div><p class="sub mt8">Toque num dia pra ver ou apagar o que foi registrado.</p></div>
       ${nota ? `<p class="nota">${esc(nota)}</p>` : ""}`;
+  }
+
+  /* ---------------- ver / apagar o que foi registrado num dia ---------------- */
+  async function abrirDia(iso){
+    const b = db();
+    const d = lerData(iso);
+    const titulo = `${DIAS[d.getDay()]}, ${dataCurta(iso)}`;
+    if (!b){ RL.abrirFolha(`<h3>${titulo}</h3><p class="ajuda">Na prévia não há registros.</p><button type="button" class="link-sair" data-dia-fechar>Fechar</button>`, (f) => f.addEventListener("click", (e) => { if (e.target.closest("[data-dia-fechar]")) RL.fecharFolha(); })); return; }
+    const uid = RL.estado.usuario.id;
+    const [ss, cs, its] = await Promise.all([
+      b.from("ritual_treino_sessoes").select("id, treino_nome, duracao_seg").eq("user_id", uid).eq("data", iso).order("created_at"),
+      b.from("ritual_cardios").select("id, modalidade, modelo, duracao_min").eq("user_id", uid).eq("data", iso).order("created_at"),
+      b.from("ritual_rotina_itens").select("id, nome, tipo").eq("user_id", uid).in("tipo", ["treino", "cardio"])
+    ]);
+    const itens = its.data || [];
+    const ids = itens.map(x => x.id);
+    let marcas = [];
+    if (ids.length){ const r = await b.from("ritual_rotina_marcas").select("id, item_id").in("item_id", ids).eq("data", iso); marcas = r.data || []; }
+    const sess = ss.data || [], cards = cs.data || [];
+    const linhas = [
+      ...sess.map(x => `<div class="li"><span class="txt">${esc(x.treino_nome)}<span class="s">treino · ${mmss(x.duracao_seg || 0)}</span></span><button type="button" class="x apagar" data-apagar-sessao="${x.id}" aria-label="Apagar">Apagar</button></div>`),
+      ...cards.map(x => `<div class="li"><span class="txt">${esc(x.modelo || x.modalidade)}<span class="s">cardio${x.duracao_min ? " · " + x.duracao_min + " min" : ""}</span></span><button type="button" class="x apagar" data-apagar-cardio="${x.id}" aria-label="Apagar">Apagar</button></div>`),
+      ...marcas.map(m => { const it = itens.find(i => i.id === m.item_id); return `<div class="li"><span class="txt">${esc(it ? it.nome : "Item")}<span class="s">marcado no Hoje</span></span><button type="button" class="x apagar" data-desmarcar="${m.id}" aria-label="Desmarcar">Desmarcar</button></div>`; })
+    ];
+    RL.abrirFolha(`<h3>${titulo}</h3><p class="ajuda">O que ficou registrado neste dia.</p>
+      ${linhas.length ? `<div class="lista">${linhas.join("")}</div>` : `<p class="vazio">Nada registrado.</p>`}
+      <button type="button" class="link-sair" data-dia-fechar>Fechar</button>`, (folha) => {
+      folha.addEventListener("click", async (e) => {
+        const bt = e.target.closest("button"); if (!bt) return;
+        const ds = bt.dataset;
+        if (ds.diaFechar != null){ RL.fecharFolha(); return; }
+        let r = null;
+        if (ds.apagarSessao){
+          if (!confirm("Apagar este treino? Ele sai do calendário e do histórico de cargas.")) return;
+          r = await b.from("ritual_treino_sessoes").delete().eq("id", ds.apagarSessao);
+          // se não sobrou treino no dia, desmarca também o "Treino do dia" no Hoje
+          if (!r.error && sess.length === 1) await desmarcarTipo("treino", iso);
+        }
+        if (ds.apagarCardio){
+          if (!confirm("Apagar este cardio?")) return;
+          r = await b.from("ritual_cardios").delete().eq("id", ds.apagarCardio);
+          if (!r.error && cards.length === 1) await desmarcarTipo("cardio", iso);
+        }
+        if (ds.desmarcar){
+          if (!confirm("Desmarcar este item no Hoje deste dia?")) return;
+          r = await b.from("ritual_rotina_marcas").delete().eq("id", ds.desmarcar);
+        }
+        if (r && r.error){ RL.avisar("Não deu pra apagar. Confere a internet."); return; }
+        RL.avisar("Apagado ✓");
+        await carregar();
+        abrirDia(iso);
+        desenhar();
+      });
+    });
+  }
+  async function desmarcarTipo(tipo, iso){
+    const b = db(); if (!b) return;
+    const { data: itens } = await b.from("ritual_rotina_itens").select("id").eq("user_id", RL.estado.usuario.id).eq("tipo", tipo);
+    const ids = (itens || []).map(x => x.id);
+    if (ids.length) await b.from("ritual_rotina_marcas").delete().in("item_id", ids).eq("data", iso);
   }
 
   /* ---------------- trocar treino ---------------- */
@@ -800,6 +860,7 @@
     if (d.modelo) return correrCardio(MODELOS.find(m => m.id === d.modelo));
     if (d.montar != null) return abrirMontar();
     if (d.registrarCardio != null) return abrirRegistroCardio();
+    if (d.dia) return abrirDia(d.dia);
     if (d.mes){ t.mes = new Date(t.mes.getFullYear(), t.mes.getMonth() + Number(d.mes), 1); desenhar(); }
   }
 
