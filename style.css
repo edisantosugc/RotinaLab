@@ -367,3 +367,8 @@ button.d{ font: inherit; font-size: .8rem; color: var(--tinta); cursor: pointer;
 
 /* ===================== Etapa 11: atalho do iPhone ===================== */
 .sd-hoje{ display: grid; grid-template-columns: 1fr 1fr; padding: 12px 16px; } .sd-hoje b{ font-family: 'Fraunces', serif; font-size: 1.35rem; font-weight: 600; } .sd-hoje small{ display: block; font-size: .78rem; color: var(--suave); } .sd-cod{ max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-dica{ padding: 10px 0; } .dt-ach .dt-so{ font-weight: 600; } .dt-ach .dt-so .sub{ font-weight: 400; display: block; }
+
+/* ===================== Prato por partes ===================== */
+.pr-l{ display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 10px 0; background: none; border: 0; border-top: 1px solid var(--linha); text-align: left; font-size: .94rem; cursor: pointer; } .pr-k{ width: 74px; flex-shrink: 0; color: var(--suave); font-size: .84rem; } .pr-v{ flex: 1; line-height: 1.5; } .pr-v em{ font-style: normal; color: #A9A39A; }
+.pr-ops{ max-height: 38vh; overflow-y: auto; padding: 2px; }

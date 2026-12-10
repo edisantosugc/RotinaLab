@@ -602,7 +602,9 @@ lista: [
 ["x6", "Whey concentrado", 390, 77, 10, 5],
 ["x7", "Brigadeiro de colher", 380, 6, 62, 12],
 ["x8", "Requeijão light", 143, 11.7, 4, 9],
-["x9", "Maionese light", 175, 0, 9.2, 15]
+["x9", "Maionese light", 175, 0, 9.2, 15],
+["x10", "Purê de batata", 83, 1.9, 17, 0.9],
+["x11", "Tilápia grelhada", 128, 26.2, 0, 2.7]
 ],
 // grupos do "Enjoei disso": só troca por alimento do mesmo grupo
 grupos: {"carbo": ["t3", "t1", "t88", "t91", "t86", "t102", "t129", "t533", "t62", "x2"], "feijao": ["t561", "t567", "t563", "t565", "t569", "t571", "t577"], "proteina": ["t410", "t408", "t413", "t377", "t346", "t351", "t368", "t371", "t432", "t301", "t317", "t318", "t488"], "pao": ["t52", "t53", "t51", "x1", "t533", "t7", "t63"], "fruta": ["t182", "t179", "t178", "t222", "t225", "t226", "t239", "t236", "t235", "t164", "t207", "t229", "t231", "t214", "t242", "t256"], "laticinio": ["x8", "t463", "t461", "t469", "t448", "t449", "t456", "x3", "x4"], "doce": ["t501", "x7", "t498", "t495", "t579"], "gordura": ["x9", "t260", "t261", "x5", "t163"]}

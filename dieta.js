@@ -11,7 +11,7 @@
   const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
   // peso cru aproximado, pra lista de compras (cozinhar muda o peso)
   const CRU = { t3: 1 / 2.5, t1: 1 / 2.5, t561: 1 / 2.2, t567: 1 / 2.2, t410: 1.35, t408: 1.35, t377: 1.4 };
-  const CHAVE_TROCAS = "rl-dieta-trocas";
+  const CHAVE_TROCAS = "rl-dieta-trocas", CHAVE_PRATOS = "rl-dieta-pratos";
 
   let el = null, vez = 0, tela = null;
   const s = { dia: null, refs: [], regs: [], meus: [], peso: null, compras: [], acabando: [], vista: "dia", abertas: {}, escolhas: {} };
@@ -48,7 +48,17 @@
   const escolha = (k) => s.escolhas[k] || 0;
   const opcaoDe = (r) => { const os = r.opcoes || []; return os[Math.min(escolha(r.id), os.length - 1)] || { nome: "", itens: [] }; };
   // itens "de verdade" da refeição, já com o "ou" escolhido e as trocas do dia
+  // prato montado por partes (carbo, feijão, proteína...): a escolha do dia fica no aparelho
+  function pratoDe(r){
+    const o = opcaoDe(r), b = window.RL_Prato && window.RL_Prato.base(o); if (!b) return null;
+    const k = `${s.dia}|${r.id}`; s.pratos = s.pratos || lerPratos();
+    if (!s.pratos[k]) s.pratos[k] = window.RL_Prato.inicial(b);
+    return { b, p: s.pratos[k] };
+  }
+  function lerPratos(){ try { return JSON.parse(localStorage.getItem(CHAVE_PRATOS) || "{}"); } catch (e) { return {}; } }
+  function guardarPratos(){ Object.keys(s.pratos).forEach(k => { if (k.slice(0, 10) !== s.dia) delete s.pratos[k]; }); localStorage.setItem(CHAVE_PRATOS, JSON.stringify(s.pratos)); }
   function itensDe(r){
+    const pr = pratoDe(r); if (pr) return window.RL_Prato.itens(pr.p).map((item, k) => ({ item, k, e: 0, base: "", chave: "", ou: null, trocado: false }));
     const o = opcaoDe(r), n = (r.opcoes || []).indexOf(o), tr = lerTrocas();
     return o.itens.map((i, k) => { const base = `${r.id}|${n}|${k}`, e = i.ou ? Math.min(escolha(base), i.ou.length - 1) : 0, chave = `${base}|${e}`; return { item: tr[chave] || (i.ou ? i.ou[e] : i), k, e, base, chave, ou: i.ou || null, trocado: !!tr[chave] }; });
   }
@@ -131,7 +141,7 @@
     if (!aberta) return `<div class="c dt-ref"><button type="button" class="dt-cab" data-abre="${r.id}"><span class="ck"></span>${topo}<span class="dt-seta">▾</span></button></div>`;
     return `<div class="c dt-ref aberta">${agora ? `<div class="dt-cab">${topo}</div>` : `<button type="button" class="dt-cab" data-abre="${r.id}"><span class="ck"></span>${topo}<span class="dt-seta">▴</span></button>`}
       ${os.length > 1 ? `<div class="chips dt-ops">${os.map((o, i) => `<button type="button" class="chip ${opcaoDe(r) === o ? "on" : ""}" data-escolha="${r.id}" data-v="${i}">${esc(o.nome || `Opção ${i + 1}`)}</button>`).join("")}</div>` : ""}
-      ${its.map(x => x.ou && x.ou.length > 1 ? `<div class="dt-ou">${x.ou.map((o, i) => { const m = i === x.e ? x.item : o; return `<button type="button" class="chip ${i === x.e ? "on" : ""}" data-escolha="${esc(x.base)}" data-v="${i}">${esc(m.n)} · ${esc(textoQtd(m))}</button>`; }).join("")}</div>` : `<div class="dt-al"><span>${nomeItem(x.item)}${x.trocado ? ' <em>troca de hoje</em>' : ""}</span><span>${esc(textoQtd(x.item))}</span></div>`).join("")}
+      ${pratoDe(r) ? window.RL_Prato.linhas(r.id, pratoDe(r).p) : its.map(x => x.ou && x.ou.length > 1 ? `<div class="dt-ou">${x.ou.map((o, i) => { const m = i === x.e ? x.item : o; return `<button type="button" class="chip ${i === x.e ? "on" : ""}" data-escolha="${esc(x.base)}" data-v="${i}">${esc(m.n)} · ${esc(textoQtd(m))}</button>`; }).join("")}</div>` : `<div class="dt-al"><span>${nomeItem(x.item)}${x.trocado ? ' <em>troca de hoje</em>' : ""}</span><span>${esc(textoQtd(x.item))}</span></div>`).join("")}
       <button type="button" class="btn mt12" data-comi="${r.id}">Comi esta</button><button type="button" class="btn cont mt8" data-outras="${r.id}">Outras opções</button></div>`;
   }
   function telaDia(){
@@ -181,12 +191,13 @@
 
   function folhaOutras(r){
     const op = (k, t, sub) => `<button type="button" class="op" data-o="${k}"><span><b>${t}</b><span class="s">${sub}</span></span></button>`;
-    RL.abrirFolha(`<h3>${esc(r.nome)}</h3>${op("outra", "Comi outra coisa", "busca os alimentos e o app soma")}${op("enjoei", "Enjoei disso", "troca por parecido, com as mesmas calorias")}${op("livre", "Refeição livre", "registra sem contar calorias")}${op("pulei", "Pulei esta", "fica sem calorias no dia")}${op("plano", "Mudar no plano", "quantidades e alimentos, daqui pra frente")}<button type="button" class="link-sair" data-o="fechar">Cancelar</button>`, (f) => f.addEventListener("click", (e) => {
+    RL.abrirFolha(`<h3>${esc(r.nome)}</h3>${op("outra", "Comi outra coisa", "busca os alimentos e o app soma")}${pratoDe(r) ? "" : op("enjoei", "Enjoei disso", "troca por parecido, com as mesmas calorias")}${op("livre", "Refeição livre", "registra sem contar calorias")}${op("pulei", "Pulei esta", "fica sem calorias no dia")}${op("plano", "Mudar no plano", "quantidades e alimentos, daqui pra frente")}${r.opcoes.length > 1 ? op("apaga", `Apagar “${esc(opcaoDe(r).nome)}”`, "tira essa opção da refeição") : ""}<button type="button" class="link-sair" data-o="fechar">Cancelar</button>`, (f) => f.addEventListener("click", (e) => {
       const b = e.target.closest("[data-o]"); if (!b) return; const o = b.dataset.o; RL.fecharFolha();
       if (o === "outra") abrirMontar({ modo: "outra", ref: r, titulo: "Comi outra coisa", itens: [] });
       if (o === "enjoei") folhaEnjoei(r);
       if (o === "livre" || o === "pulei") registrar(o, r, []);
       if (o === "plano") abrirPlano(r);
+      if (o === "apaga" && confirm(`Apagar a opção "${opcaoDe(r).nome}"? O que você já registrou continua.`)) salvarOpcoes(r, r.opcoes.filter(x => x !== opcaoDe(r))).then(ok => { if (ok){ delete s.escolhas[r.id]; RL.avisar("Opção apagada ✓"); desenhar(); } });
     }));
   }
 
@@ -254,9 +265,19 @@
   function abrirMontar(m){
     let busca = "";
     const passo = (i) => i.g < 10 ? 1 : i.g < 50 ? 5 : 10;
+    // como a gente chama em casa -> o que existe na tabela
+    const APELIDOS = { t371: "carne de panela cozida ensopada cozido musculo", t351: "carne de panela cozida bife", t377: "bife carne grelhada file", t410: "file de frango bife grelhado", t408: "frango desfiado cozido ensopado", t413: "coxa sobrecoxa assada", t542: "espaguete macarronada", x2: "espaguete massa macarrao", t129: "aipim macaxeira", t91: "pure de batata", t86: "mandioquinha", t463: "mussarela queijo fatiado", t53: "paozinho pao de sal", x1: "tapioca beiju", t488: "ovo mexido", t490: "ovo estrelado" };
+    const FRACAS = new Set(["de", "com", "da", "do", "na", "no", "e", "a", "o", "ao", "sem", "em", "um", "uma"]);
+    const palavras = () => semAcento(busca).split(/[\s,]+/).filter(p => p && !FRACAS.has(p));
+    let exata = true;
     const achados = () => {
-      const ps = semAcento(busca).split(/[\s,]+/).filter(Boolean); if (!ps.length) return [];
-      return s.meus.concat(T.lista.map(a => tabela[a[0]])).map(a => ({ a, n: semAcento(a.nome + " " + (a.marca || "")) })).filter(x => ps.every(p => x.n.includes(p))).sort((x, y) => (x.n.startsWith(ps[0]) ? 0 : 1) - (y.n.startsWith(ps[0]) ? 0 : 1) || x.n.length - y.n.length).slice(0, 25).map(x => x.a);
+      const ps = palavras(); exata = true; if (!ps.length) return [];
+      const l = s.meus.concat(T.lista.map(a => tabela[a[0]])).map(a => { const n = semAcento(a.nome + " " + (a.marca || "")), x = n + " " + (APELIDOS[a.id] || ""); return { a, n, k: ps.filter(p => x.includes(p)).length }; }).filter(x => x.k);
+      let m = l.filter(x => x.k === ps.length);
+      // prato com vários ingredientes: mostra o que bate com cada palavra
+      if (!m.length){ exata = false; m = ps.flatMap(p => l.filter(x => (x.n + " " + (APELIDOS[x.a.id] || "")).includes(p)).sort((x, y) => y.k - x.k || (x.n.startsWith(p) ? 0 : 1) - (y.n.startsWith(p) ? 0 : 1) || x.n.length - y.n.length).slice(0, 5)); m = [...new Set(m)].sort((x, y) => y.k - x.k); }
+      else m.sort((x, y) => (x.n.startsWith(ps[0]) ? 0 : 1) - (y.n.startsWith(ps[0]) ? 0 : 1) || x.n.length - y.n.length);
+      return m.slice(0, 25).map(x => x.a);
     };
     const miolo = abrirCheia("", clique).querySelector(".miolo");
     miolo.innerHTML = `${topo(m.ref ? m.ref.nome : "fora das refeições", m.titulo)}
@@ -264,7 +285,7 @@
     const ach = miolo.querySelector("#dtAch"), lst = miolo.querySelector("#dtItens");
     const linha = (i, k) => `<div class="dt-al dt-ed"><span>${esc(i.n)}${i.ouDe != null ? " <em>opção</em>" : ""}<span class="sub">${i.livre ? "não entra na conta" : mil(valorItem(i).kcal) + " kcal"}</span></span><span class="num">${i.livre || i.so != null ? "" : `<button type="button" data-g="${k}" data-d="-1" aria-label="Menos">−</button><input type="text" inputmode="decimal" data-gr="${k}" value="${String(i.g).replace(".", ",")}" aria-label="Gramas de ${esc(i.n)}"><small>g</small><button type="button" data-g="${k}" data-d="1" aria-label="Mais">+</button>`}<button type="button" class="dt-tira" data-tira="${k}" aria-label="Tirar ${esc(i.n)}">✕</button></span></div>`;
     const somaTxt = () => { const t = total(m.itens); return `${mil(t.kcal)} kcal · ${mil(t.prot)} g de proteína`; };
-    const pintarAch = () => { const l = achados(); ach.innerHTML = busca.trim() ? `<div class="c dt-ach">${l.map(a => `<button type="button" data-add="${a.id}"><span>${esc(a.nome)}${a.marca ? " · " + esc(a.marca) : ""}</span><span class="sub">${mil(a.kcal)} kcal em 100 g</span></button>`).join("") || `<p class="vazio">Não achei "${esc(busca)}".</p>`}</div>` : ""; };
+    const pintarAch = () => { const l = achados(), q = busca.trim(); ach.innerHTML = q ? `<div class="c dt-ach">${exata ? "" : `<p class="sub dt-dica">Não tem esse prato pronto. ${l.length ? "Adicione os ingredientes, um por um:" : ""}</p>`}${l.map(a => `<button type="button" data-add="${a.id}"><span>${esc(a.nome)}${a.marca ? " · " + esc(a.marca) : ""}</span><span class="sub">${mil(a.kcal)} kcal em 100 g</span></button>`).join("") }<button type="button" class="dt-so" data-so="${esc(q)}"><span>Adicionar “${esc(q)}” só com as calorias</span><span class="sub">quando você já sabe o total ou quer estimar</span></button></div>` : ""; };
     const pintarItens = () => {
       lst.innerHTML = `${m.itens.length ? `<div class="c dt-ref">${m.itens.map(linha).join("")}</div>` : `<p class="ajuda">Busque e toque nos alimentos. Depois ajuste os gramas.</p>`}
         ${m.modo === "plano" ? "" : `<div class="c linha2"><b>Total</b><span id="dtSoma">${somaTxt()}</span></div>`}
@@ -284,7 +305,7 @@
       if (d.g){ const i = m.itens[d.g]; i.g = Math.max(1, Math.min(3000, Math.round((i.g + Number(d.d) * passo(i)) * 10) / 10)); delete i.q; return pintarItens(); }
       if (d.tira){ m.itens.splice(Number(d.tira), 1); return pintarItens(); }
       if (d.rotulo != null) return folhaRotulo(juntar);
-      if (d.so != null) return folhaSo((i) => { m.itens.push(i); pintarItens(); });
+      if (d.so != null) return folhaSo((i) => { m.itens.push(i); busca = ""; miolo.querySelector("#dtBusca").value = ""; pintarAch(); pintarItens(); }, d.so);
       if (d.ok != null || d.opcao != null){
         if (m.itens.some(i => !i.livre && i.so == null && !(i.g > 0))){ RL.avisar("Confere os gramas."); return; }
         b.disabled = true;
@@ -312,8 +333,8 @@
       return salvarOpcoes(r, opcoes);
     } });
   }
-  function folhaSo(pronto){
-    RL.abrirFolha(`<h3>Só as calorias</h3><p class="ajuda">Pra quando você já sabe o total, pelo rótulo ou por estimativa.</p><label class="campo"><span>O que foi</span><input type="text" id="soN" maxlength="60" placeholder="ex.: chocolate"></label><label class="campo"><span>Calorias (kcal)</span><input type="text" inputmode="numeric" id="soK" maxlength="5"></label><button type="button" class="btn" data-k="ok">Adicionar</button><button type="button" class="link-sair" data-k="nao">Cancelar</button>`, (f) => f.addEventListener("click", (e) => {
+  function folhaSo(pronto, nome){
+    RL.abrirFolha(`<h3>Só as calorias</h3><p class="ajuda">Pra quando você já sabe o total, pelo rótulo ou por estimativa.</p><label class="campo"><span>O que foi</span><input type="text" id="soN" maxlength="60" value="${esc(nome || "")}" placeholder="ex.: chocolate"></label><label class="campo"><span>Calorias (kcal)</span><input type="text" inputmode="numeric" id="soK" maxlength="5"></label><button type="button" class="btn" data-k="ok">Adicionar</button><button type="button" class="link-sair" data-k="nao">Cancelar</button>`, (f) => f.addEventListener("click", (e) => {
       const b = e.target.closest("[data-k]"); if (!b) return;
       if (b.dataset.k === "ok"){ const k = num(f.querySelector("#soK").value), n = f.querySelector("#soN").value.trim(); if (!k || k > 5000){ RL.avisar("Confere as calorias."); return; } pronto({ n: n || "Comi a mais", so: k }); }
       RL.fecharFolha(); document.body.classList.toggle("sem-rolagem", !!tela);
@@ -528,6 +549,7 @@
     if (d.dia){ const x = lerData(s.dia); x.setDate(x.getDate() + Number(d.dia)); const iso = RL.diaISO(x); if (iso > RL.diaISO()) return; s.dia = iso; s.abertas = {}; s.regs = []; s.desmarca = false; desenhar(); if (!(await carregarDia())) RL.avisar("Não consegui abrir esse dia."); s.desmarca = completo(); return desenhar(); }
     if (d.abre){ s.abertas[d.abre] = !s.abertas[d.abre]; return desenhar(); }
     if (d.escolha){ s.escolhas[d.escolha] = Number(d.v); return desenhar(); }
+    if (d.prato){ const r = ref(d.prato), x = pratoDe(r); return window.RL_Prato.escolher(d.parte, x.p, x.b, () => { guardarPratos(); desenhar(); }); }
     if (d.comi){ b.disabled = true; const r = ref(d.comi); if (!(await registrar("plano", r, itensDe(r).map(x => x.item)))) b.disabled = false; return; }
     if (d.outras) return folhaOutras(ref(d.outras));
     if (d.desfazer){ if (confirm("Desfazer este registro?")) desfazer(d.desfazer); return; }
@@ -537,6 +559,7 @@
   }
 
   window.RL_Dieta = {
+    alimento,
     async render(container){
       el = container; const minha = ++vez; s.dia = RL.diaISO(); s.abertas = {}; s.escolhas = {};
       el.onclick = aoClicar;
@@ -548,6 +571,6 @@
       desenhar();
     },
     async compras(){ s.dia = RL.diaISO(); if (await carregar()) abrirCompras(); else RL.avisar("Não consegui abrir agora."); },
-    limpar(){ vez++; fecharCheia(); Object.assign(s, { acabando: [], refs: [], regs: [], meus: [], peso: null, compras: [], abertas: {}, escolhas: {} }); localStorage.removeItem(CHAVE_TROCAS); }
+    limpar(){ vez++; fecharCheia(); Object.assign(s, { acabando: [], refs: [], regs: [], meus: [], peso: null, compras: [], abertas: {}, escolhas: {} }); s.pratos = null; localStorage.removeItem(CHAVE_TROCAS); localStorage.removeItem(CHAVE_PRATOS); }
   };
 })();
