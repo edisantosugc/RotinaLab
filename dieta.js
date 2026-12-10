@@ -144,7 +144,7 @@
       ${soltos.map(g => `<div class="c dt-ref"><button type="button" class="dt-cab" data-abre="${g.id}"><span class="ck ok"></span><span class="txt"><b>${esc(g.nome)}</b><span class="sub">a mais · ${mil(g.kcal)} kcal</span></span><span class="dt-seta">${s.abertas[g.id] ? "▴" : "▾"}</span></button>${s.abertas[g.id] ? `${listaItens(g.itens || [])}<button type="button" class="link-sair" data-desfazer="${g.id}">Desfazer registro</button>` : ""}</div>`).join("")}
       <button type="button" class="btn cont" data-extra>+ Comi algo a mais</button>
       <div class="dt-links"><button type="button" class="op" data-ir-meta><span><b>Plano e meta</b><span class="s">fases e a conta das calorias</span></span><span class="seta">›</span></button>
-      <button type="button" class="op" data-ir-compras><span><b>Compras da semana</b><span class="s">montada pelo seu plano</span></span><span class="seta">›</span></button></div>
+      <button type="button" class="op" data-ir-compras><span><b>Compras</b><span class="s">do mês e da semana, pelo seu plano</span></span><span class="seta">›</span></button></div>
       <p class="nota">Valores estimados pela tabela TACO. O ideal é confirmar com nutricionista.</p>`;
   }
 
@@ -407,40 +407,74 @@
   async function salvarPerfil(c){ if (db()) return RL.salvarPerfil(c); RL.estado.perfil = Object.assign({}, perfil(), c); return true; }
 
   /* ---------------- compras da semana ---------------- */
+  // quantos dias da semana cada opção entra nas compras (sem escolher, a primeira vale os 7)
+  const diasDe = (r, n) => r.opcoes.some(o => o.dias != null) ? Number(r.opcoes[n].dias) || 0 : n === 0 ? 7 : 0;
+  function folhaDias(des){
+    const refs = refsDaFase().filter(r => (r.opcoes || []).length > 1), v = {}; refs.forEach(r => { v[r.id] = r.opcoes.map((_, n) => diasDe(r, n)); });
+    const soma = (r) => v[r.id].reduce((a, b) => a + b, 0);
+    const html = () => `<div class="puxador"></div><h3>Quantos dias de cada</h3><p class="ajuda">Só pra calcular as compras. No dia, você come a opção que quiser.</p>
+      ${refs.map(r => `<p class="secao">${esc(r.nome)} · ${soma(r)} de 7 dias</p><div class="c dt-ref">${r.opcoes.map((o, n) => `<div class="dt-al"><span>${esc(o.nome || `Opção ${n + 1}`)}</span><span class="num"><button type="button" data-r="${r.id}" data-n="${n}" data-d="-1" aria-label="Menos">−</button><b>${v[r.id][n]}</b><button type="button" data-r="${r.id}" data-n="${n}" data-d="1" aria-label="Mais">+</button></span></div>`).join("")}</div>`).join("")}
+      <button type="button" class="btn" data-k="ok">Salvar</button><button type="button" class="link-sair" data-k="nao">Cancelar</button>`;
+    RL.abrirFolha("", (f) => {
+      f.innerHTML = html();
+      f.addEventListener("click", async (e) => {
+        const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+        if (d.r){ const r = refs.find(x => x.id === d.r), n = Number(d.n), novo = v[d.r][n] + Number(d.d); if (novo < 0) return; if (Number(d.d) > 0 && soma(r) >= 7){ RL.avisar("Já deu 7 dias. Tira de outra opção."); return; } v[d.r][n] = novo; const y = f.scrollTop; f.innerHTML = html(); f.scrollTop = y; return; }
+        if (d.k === "ok"){ b.disabled = true; for (const r of refs){ if (r.opcoes.every((_, n) => diasDe(r, n) === v[r.id][n])) continue; if (!(await salvarOpcoes(r, r.opcoes.map((o, n) => Object.assign({}, o, { dias: v[r.id][n] }))))){ b.disabled = false; return; } } des(); }
+        RL.fecharFolha(); document.body.classList.toggle("sem-rolagem", !!tela);
+      });
+    });
+  }
   // cozidos, carnes, ovos e frutas ficam sem marca: o rótulo é do produto cru e a comparação sairia errada
-  const temRotulo = (x) => !x.livre && !CRU[x.k] && x.k !== "t488" && !T.grupos.fruta.includes(x.k) && !/cozid|grelhad|assad/i.test(x.n);
+  const temRotulo = (x) => !x.livre && !CRU[x.k] && x.k !== "t488" && !T.grupos.fruta.includes(x.k) && !/cozid|grelhad|assad|, cru/i.test(x.t);
+  // compra do mês ou da semana: carne, fruta, verdura e pão francês começam na semana; ela muda item a item
+  let lista = "mes";
+  const SEMANAL = new Set([...T.grupos.proteina.filter(k => k !== "t488"), ...T.grupos.fruta, "t53", "t157"]);
+  function quandoDe(k){ const x = s.compras.find(c => c.chave === "quando:" + k); return x ? x.nome : k.startsWith("meu:") ? "mes" : k.startsWith("livre:") ? (/or[eé]gano|sal\b|tempero/i.test(k) ? "mes" : "semana") : SEMANAL.has(k) ? "semana" : "mes"; }
   function itensCompra(){
     const q = {};
-    refsDaFase().forEach(r => (r.opcoes[0] || { itens: [] }).itens.forEach(i => { const x = i.ou ? i.ou[0] : i, k = x.livre ? "livre:" + x.n : x.a; if (!q[k]) q[k] = { k, n: x.livre ? x.n : (tabela[x.a] || alimento(x.a) || { nome: x.n }).nome, g: 0, livre: x.livre }; q[k].g += (x.g || 0) * 7; }));
+    refsDaFase().forEach(r => (r.opcoes || []).forEach((o, n) => { const dias = diasDe(r, n); if (dias) o.itens.forEach(i => { const x = i.ou ? i.ou[0] : i, k = x.livre ? "livre:" + x.n : x.a === "t408" ? "t410" : x.a; if (!q[k]) q[k] = { k, n: x.livre || !CRU[k] ? x.n : tabela[k].nome, t: (tabela[k] || { nome: "" }).nome, g: 0, livre: x.livre }; q[k].g += (x.g || 0) * dias * (quandoDe(k) === "mes" ? 30 / 7 : 1); q[k].por = Math.max(q[k].por || 0, x.g || 0); }); }));
     const peso = (g) => g >= 1000 ? `${String(Math.round(g / 100) / 10).replace(".", ",")} kg` : `${Math.round(g / 10) * 10 || Math.round(g)} g`;
-    return Object.values(q).map(x => ({ chave: x.k, marca: temRotulo(x), g: x.g / 7, nome: CRU[x.k] ? x.n.replace(/ (cozido|grelhado)$/, "") : x.k === "t488" ? "Ovos" : x.n, qtd: x.livre ? "à vontade" : x.k === "t488" ? `${Math.ceil(x.g / 50)} unidades` : CRU[x.k] ? `cerca de ${peso(x.g * CRU[x.k])} cru` : peso(x.g) }));
+    return Object.values(q).map(x => ({ chave: x.k, marca: temRotulo(x), g: x.por, nome: CRU[x.k] ? x.n.replace(/ (cozido|grelhado)$/, "") : x.k === "t488" ? "Ovos" : x.n, qtd: x.livre ? "à vontade" : x.k === "t488" ? `${Math.ceil(x.g / 50)} unidades` : CRU[x.k] ? `cerca de ${peso(x.g * CRU[x.k])} cru` : peso(x.g) }));
   }
   async function abrirCompras(){
     const b = db();
     if (b){ const { data, error } = await b.from("ritual_compras").select("*").eq("user_id", uid()).order("created_at"); if (error) return falhou(error); s.compras = data || []; }
     const feito = (k) => { const x = s.compras.find(c => c.chave === k); return !!(x && x.feito); };
     const pintar = () => {
-      const meus = s.compras.filter(c => c.chave.startsWith("meu:")), li = (k, n, q, meu, marca) => `<div class="dt-compra"><button type="button" data-pega="${esc(k)}"><span class="dt-cq ${feito(k) ? "ok" : ""}"></span><span class="txt ${feito(k) ? "pego" : ""}">${esc(n)}<span class="sub">${esc(q || "")}${marcaDe(k) ? `${q ? " · " : ""}<b>${esc(marcaDe(k).marca || "")}</b>` : ""}</span></span></button>${marca ? `<button type="button" class="pil" data-marca="${esc(k)}">marca</button>` : ""}${meu ? `<button type="button" class="dt-tira" data-sai="${esc(k)}" aria-label="Tirar ${esc(n)}">✕</button>` : ""}</div>`;
-      return `${topo("pelo seu plano · 7 dias", "Compras")}<div class="c dt-ref">${itensCompra().map(i => li(i.chave, i.nome, i.qtd, false, i.marca)).join("") || `<p class="vazio">Nenhum plano nesta fase.</p>`}${meus.map(c => li(c.chave, c.nome, "", true)).join("")}</div>
+      const naLista = (k) => quandoDe(k) === lista, meus = s.compras.filter(c => c.chave.startsWith("meu:") && naLista(c.chave)), li = (k, n, q, meu, marca) => `<div class="dt-compra"><button type="button" data-pega="${esc(k)}"><span class="dt-cq ${feito(k) ? "ok" : ""}"></span><span class="txt ${feito(k) ? "pego" : ""}">${esc(n)}<span class="sub">${esc(q || "")}${marcaDe(k) ? `${q ? " · " : ""}<b>${esc(marcaDe(k).marca || "")}</b>` : ""}</span></span></button><button type="button" class="pil" data-item="${esc(k)}" aria-label="Opções de ${esc(n)}">⋯</button>${meu ? `<button type="button" class="dt-tira" data-sai="${esc(k)}" aria-label="Tirar ${esc(n)}">✕</button>` : ""}</div>`;
+      return `${topo(`pelo seu plano · ${lista === "mes" ? "30" : "7"} dias`, "Compras")}<div class="seg seg2"><button type="button" class="${lista === "mes" ? "on" : ""}" data-lista="mes">Do mês</button><button type="button" class="${lista === "semana" ? "on" : ""}" data-lista="semana">Da semana</button></div><div class="c dt-ref mt12">${itensCompra().filter(i => naLista(i.chave)).map(i => li(i.chave, i.nome, i.qtd, false, i.marca)).join("") || (meus.length ? "" : `<p class="vazio">Nada nesta lista.</p>`)}${meus.map(c => li(c.chave, c.nome, "", true)).join("")}</div>
+        ${refsDaFase().some(r => (r.opcoes || []).length > 1) ? `<button type="button" class="btn cont" data-dias>Quantos dias de cada opção</button>` : ""}
         <div class="add-linha"><input type="text" id="cmNovo" maxlength="60" placeholder="Adicionar item"><button type="button" class="btn mini" data-mais-item aria-label="Adicionar">+</button></div>
-        ${s.compras.some(c => c.feito) ? `<button type="button" class="link-sair" data-limpa>Nova semana (desmarcar tudo)</button>` : ""}<p class="nota">Usa a primeira opção de cada refeição. O peso cru é aproximado. Em “marca” dá pra comparar rótulos no mercado.</p>`;
+        ${s.compras.some(c => c.feito && naLista(c.chave)) ? `<button type="button" class="link-sair" data-limpa>Desmarcar tudo desta lista</button>` : ""}<p class="nota">O peso cru é aproximado. No ⋯ dá pra mudar de lista e comparar marcas.</p>`;
     };
     const t = abrirCheia(pintar(), async (e) => {
       const bt = e.target.closest("button"); if (!bt) return; const d = bt.dataset, des = () => { if (tela === t) t.querySelector(".miolo").innerHTML = pintar(); };
       const gravar = async (chave, nome, f) => {
         let x = s.compras.find(c => c.chave === chave);
         if (b){ const r = await b.from("ritual_compras").upsert({ user_id: uid(), chave, nome, feito: f }, { onConflict: "user_id,chave" }).select().single(); if (r.error) return falhou(r.error); }
-        if (x) x.feito = f; else s.compras.push({ chave, nome, feito: f }); des();
+        if (x) Object.assign(x, { feito: f, nome }); else s.compras.push({ chave, nome, feito: f }); des();
       };
       if (d.x != null) return fecharCheia();
       if (d.pega){ const x = s.compras.find(c => c.chave === d.pega), i = itensCompra().find(y => y.chave === d.pega); return gravar(d.pega, (x && x.nome) || (i && i.nome) || null, !feito(d.pega)); }
-      if (d.marca) return folhaMarca(itensCompra().find(y => y.chave === d.marca), des);
-      if (d.maisItem != null){ const n = t.querySelector("#cmNovo").value.trim(); if (n) return gravar("meu:" + Date.now(), n, false); return; }
+      if (d.dias != null) return folhaDias(des);
+      if (d.lista){ lista = d.lista; return des(); }
+      if (d.item) return folhaItem(d.item, des, gravar);
+      if (d.maisItem != null){ const n = t.querySelector("#cmNovo").value.trim(); if (!n) return; const k = "meu:" + Date.now(); await gravar(k, n, false); if (lista === "semana") await gravar("quando:" + k, "semana", false); return; }
       if (d.sai){ if (b){ const { error } = await b.from("ritual_compras").delete().eq("user_id", uid()).eq("chave", d.sai); if (error) return falhou(error); } s.compras = s.compras.filter(c => c.chave !== d.sai); return des(); }
-      if (d.limpa != null){ if (b){ const { error } = await b.from("ritual_compras").update({ feito: false }).eq("user_id", uid()).eq("feito", true); if (error) return falhou(error); } s.compras.forEach(c => { c.feito = false; }); return des(); }
+      if (d.limpa != null){ if (b){ const { error } = await b.from("ritual_compras").update({ feito: false }).eq("user_id", uid()).in("chave", s.compras.filter(c => c.feito && quandoDe(c.chave) === lista).map(c => c.chave)); if (error) return falhou(error); } s.compras.forEach(c => { if (quandoDe(c.chave) === lista) c.feito = false; }); return des(); }
     });
   }
 
+  function folhaItem(k, des, gravar){
+    const i = itensCompra().find(y => y.chave === k), meu = s.compras.find(c => c.chave === k), q = quandoDe(k), outra = q === "mes" ? "semana" : "mes";
+    RL.abrirFolha(`<h3>${esc((i && i.nome) || (meu && meu.nome) || "")}</h3><button type="button" class="op" data-k="muda"><span><b>Passar pra lista ${outra === "mes" ? "do mês" : "da semana"}</b><span class="s">${outra === "mes" ? "calcula 30 dias" : "calcula 7 dias"}</span></span><span class="seta">›</span></button>${i && i.marca ? `<button type="button" class="op" data-k="marca"><span><b>Marca</b><span class="s">escolher ou comparar rótulos</span></span><span class="seta">›</span></button>` : ""}<button type="button" class="link-sair" data-k="nao">Fechar</button>`, (f) => f.addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-k]"); if (!b) return;
+      if (b.dataset.k === "marca"){ RL.fecharFolha(); return folhaMarca(i, des); }
+      if (b.dataset.k === "muda"){ await gravar("quando:" + k, outra, false); }
+      RL.fecharFolha(); document.body.classList.toggle("sem-rolagem", !!tela);
+    }));
+  }
   /* ---------------- marca da vez e comparador de rótulo ---------------- */
   function folhaMarca(item, des){
     const base = item.chave, um = (v) => String(Math.round(v * 10) / 10).replace(".", ","); let passo = "lista", nova = null;
