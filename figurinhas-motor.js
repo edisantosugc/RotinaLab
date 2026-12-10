@@ -85,8 +85,9 @@ function margens(o, m){
 function montar(x, o, larg, alt){
   const [, A, B, cresce, jeito] = COMBOS[o.estilo], seg = [];
   o.frase.split(/\s+/).forEach((p, i) => { const d = jeito !== "uma" && o.dest.includes(i), u = seg[seg.length - 1]; if (u && u.d === d) u.p.push(p); else seg.push({ d, p: [p] }); });
-  const esp = o.esp || 0;
-  if (o.linhas === "reta"){ // tudo numa linha só, misturando as letras
+  const esp = o.esp || 0, barra = o.linhas ? 1 : o.letra == null ? 1 : o.letra;
+  // tudo numa linha só, misturando as letras
+  const reta = () => {
     for (let t = 210; ; t -= 3){
       let off = 0; const vao = t * .3;
       const ls = seg.map((s, n) => {
@@ -96,8 +97,9 @@ function montar(x, o, larg, alt){
       const h = Math.max(...ls.map(l => l.tam * (jeito === "eco" && l.d ? 1.6 : 1.25)));
       if (off <= Math.max(larg, 1150) || t <= 24){ ls.forEach(l => { l.h = h; l.linha = off; }); return margens(o, { ls, h, t, w: off }); }
     }
-  }
-  for (let t = 210; t >= 26; t -= 3){
+  };
+  if (o.linhas === "reta" || barra < .04) return reta();
+  const tenta = (t) => {
     const ls = []; let ok = true, h = 0;
     seg.forEach(s => {
       const tam = s.d ? t * cresce : t, l = s.d ? B : A, fonte = `${l[0]} ${tam}px "${l[1]}"`, max = s.d && jeito === "tarja" ? larg - tam * .7 : larg;
@@ -110,8 +112,13 @@ function montar(x, o, larg, alt){
       s.p.forEach(p => { if (s.d && (jeito === "maiuscula" || jeito === "vazada")) p = p.toUpperCase(); const n = u ? u + " " + p : p; if (!u || (o.linhas !== "uma" && x.measureText(n).width <= max)) u = n; else { fecha(); u = p; } });
       fecha();
     });
-    if (ok && h <= alt || t <= 28) return margens(o, { ls, h, t, w: Math.max(...ls.map(l => l.w)) });
-  }
+    return { ls, h, t, cabe: ok && h <= alt, w: Math.max(...ls.map(l => l.w)) };
+  };
+  let m = null;
+  for (let t = 210; t >= 26; t -= 3){ m = tenta(t); if (m.cabe || t <= 28) break; }
+  // barrinha: a letra diminui na mesma largura e as palavras vão se juntando, até virar uma linha só
+  if (barra < 1){ const menor = Math.min(reta().t, m.t * .8); m = tenta(menor + (m.t - menor) * barra); }
+  return margens(o, m);
 }
 
 function escrever(x, o, m, cx, y, esq, ct, cores){

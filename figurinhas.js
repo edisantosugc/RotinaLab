@@ -8,7 +8,7 @@
   const RL = window.RL, M = window.RL_FigMotor, esc = RL.esc;
   const LETRAS = "https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Alex+Brush&family=Amatic+SC:wght@700&family=Anton&family=Caveat+Brush&family=Caveat:wght@700&family=Dancing+Script:wght@700&family=Instrument+Sans:wght@500..700&family=Nothing+You+Could+Do&family=Pacifico&family=Playfair+Display:ital,wght@1,700&family=Quicksand:wght@400..700&family=Sacramento&family=Shrikhand&family=Special+Elite&family=Titan+One&display=swap";
   const EMOJIS = ["✨", "💪", "💧", "☕", "🥱", "😂", "🥹", "🦋", "🌸", "☀️", "🌙", "🔥", "💙", "🍿", "🧘‍♀️", "🚴‍♀️"];
-  const PADRAO = { estilo: "Deco + cursiva", dest: [], simb: "", cor: "#FFFFFF", cor2: "#FFFFFF", contorno: false, modelo: "cima", extra: "", enf: [], emoji: "✨", linhas: "", esp: 0, lugar: {}, tam: {}, des: {} };
+  const PADRAO = { estilo: "Deco + cursiva", dest: [], simb: "", cor: "#FFFFFF", cor2: "#FFFFFF", contorno: false, modelo: "cima", extra: "", enf: [], emoji: "✨", linhas: "", letra: 1, esp: 0, lugar: {}, tam: {}, des: {} };
 
   let el = null, vez = 0, tema = "Bom dia", minhas = [];
   let tela = null, o = null, guia = "Frase", fundo = "foto", idMinha = null, extras = [], mexer = null, janela = null, arquivo = null, desenho = 0, aoFechar = null;
@@ -71,12 +71,14 @@
     extras = [[RL.diaISO().split("-").reverse().join("/"), "Data de hoje"]].concat(op.extras || []);
     tela = document.createElement("div"); tela.className = "fg-tela";
     tela.innerHTML = `<div class="fg-miolo"><div class="cab com-pil"><h2>Figurinha</h2><button type="button" class="pil" data-fechar aria-label="Fechar">✕</button></div>
-      <div class="fg-cena"><div class="fg-fig"></div><span class="fg-fundos">${[["foto", "#4a4039", "escuro"], ["claro", "#e8dfd4", "claro"], ["vazio", "#bbb", "transparente"]].map(([k, c, n]) => `<button type="button" data-fundo="${k}" style="background:${c}" aria-label="Ver em fundo ${n}"></button>`).join("")}</span></div>
+      <div class="fg-cena"><div class="fg-barra" role="slider" tabindex="0" aria-label="Tamanho da letra" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><i></i><b></b></div><div class="fg-fig"></div><span class="fg-fundos">${[["foto", "#4a4039", "escuro"], ["claro", "#e8dfd4", "claro"], ["vazio", "#bbb", "transparente"]].map(([k, c, n]) => `<button type="button" data-fundo="${k}" style="background:${c}" aria-label="Ver em fundo ${n}"></button>`).join("")}</span></div>
       <div class="fg-guias"></div><div class="fg-painel"></div>
       <div class="duas"><button type="button" class="btn cont" data-copiar>Copiar</button><button type="button" class="btn" data-salvar>Salvar</button></div>
       <button type="button" class="link-sair fg-guardar" data-guardar></button></div>`;
     tela.addEventListener("click", cliqueEditor);
     tela.querySelector(".fg-fig").addEventListener("pointerdown", arrastar);
+    const barra = tela.querySelector(".fg-barra"); barra.addEventListener("pointerdown", puxarBarra);
+    barra.addEventListener("keydown", (e) => { const d = { ArrowUp: .05, ArrowRight: .05, ArrowDown: -.05, ArrowLeft: -.05 }[e.key]; if (d){ e.preventDefault(); mudarLetra(letraAgora() + d); ver(); } });
     tela.addEventListener("input", (e) => { if (e.target.id === "fgEmoji"){ const v = e.target.value.trim(); if (v){ o.emoji = v; ver(); } return; } const k = e.target.dataset.outra; if (k){ o[k] = e.target.value; ver(); } });
     document.body.appendChild(tela); document.body.classList.add("sem-rolagem");
     pintar(); ver();
@@ -97,14 +99,35 @@
     const minha = ++desenho, cena = tela.querySelector(".fg-cena"), grande = desenhar(o);
     janela = grande.janela || null;
     tela.querySelector(".fg-fig").classList.toggle("mexe", guia === "Enfeite" && !!alvoMexer());
-    cena.className = "fg-cena fg-" + fundo;
+    cena.className = "fg-cena fg-" + fundo; pintarBarra();
     tela.querySelectorAll("[data-fundo]").forEach(b => b.classList.toggle("on", b.dataset.fundo === fundo));
     tela.querySelector(".fg-guardar").textContent = idMinha ? "Guardar mudanças" : "Guardar em Minhas";
     arquivo = new Promise((ok, erro) => grande.toBlob(b => {
-      if (minha === desenho && tela) tela.querySelector(".fg-fig").replaceChildren(M.suave(grande, cena.clientWidth - 92, cena.clientHeight - 24));
+      if (minha === desenho && tela) tela.querySelector(".fg-fig").replaceChildren(naCena(grande));
       if (b) ok(b); else erro(new Error("png"));
     }, "image/png"));
     arquivo.catch(() => {});
+  }
+  /* ---------------- barrinha do tamanho da letra (igual à do Instagram) ---------------- */
+  const letraAgora = () => o.linhas === "reta" ? 0 : o.linhas ? 1 : o.letra;
+  function mudarLetra(v){ o.linhas = ""; o.letra = Math.round(Math.max(0, Math.min(1, v)) * 100) / 100; pintarBarra(); }
+  function pintarBarra(){
+    const b = tela.querySelector(".fg-barra"), v = letraAgora(); b.hidden = o.modelo === "roda";
+    b.querySelector("b").style.bottom = `calc(12px + (100% - 24px) * ${v})`; b.setAttribute("aria-valuenow", Math.round(v * 100));
+  }
+  // com a barrinha mexida, a prévia guarda a proporção: dá pra ver a letra diminuir
+  function naCena(c){
+    const cena = tela.querySelector(".fg-cena"), L = cena.clientWidth - 92, v = letraAgora();
+    return M.suave(c, v > 0 && v < 1 ? L * Math.min(1, c.width / 960) : L, cena.clientHeight - 24);
+  }
+  function puxarBarra(ev){
+    ev.preventDefault();
+    const r = ev.currentTarget.querySelector("i").getBoundingClientRect(), fig = tela.querySelector(".fg-fig"); let pedido = 0;
+    const pinta = () => { pedido = 0; if (tela) fig.replaceChildren(naCena(desenhar(o))); };
+    const move = (e) => { const antes = letraAgora(); mudarLetra((r.bottom - e.clientY) / r.height); if (letraAgora() !== antes && !pedido) pedido = requestAnimationFrame(pinta); };
+    const fim = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", fim); window.removeEventListener("pointercancel", fim); if (pedido) cancelAnimationFrame(pedido); if (!tela) return; if (guia === "Formato") pintar(); ver(); };
+    desenho++; move(ev);
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", fim); window.addEventListener("pointercancel", fim);
   }
   /* ---------------- enfeites: lugar, tamanho e arrastar ---------------- */
   const NOMES = { coracao: "Coração", brilho: "Brilho", carinha: "Carinha", flor: "Florzinha", raios: "Raios", emoji: "Emoji" };
@@ -206,7 +229,7 @@
     else if (d.mexer) mexer = d.mexer;
     else if (d.lugar != null){ o.lugar[mexer] = d.lugar; delete o.des[mexer]; }
     else if (d.tamanho) o.tam[mexer] = Math.max(.5, Math.min(3, Math.round(((o.tam[mexer] || 1) + Number(d.tamanho) * .25) * 100) / 100));
-    else if (d.linhas != null) o.linhas = d.linhas;
+    else if (d.linhas != null){ o.linhas = d.linhas; o.letra = 1; }
     else if (d.esp) o.esp = Math.max(-.2, Math.min(1.5, Math.round((o.esp + Number(d.esp) * .1) * 10) / 10));
     else if (d.modelo) o.modelo = d.modelo;
     else if (d.extra != null) o.extra = d.extra;

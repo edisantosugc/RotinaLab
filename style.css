@@ -372,3 +372,6 @@ button.d{ font: inherit; font-size: .8rem; color: var(--tinta); cursor: pointer;
 /* ===================== Prato por partes ===================== */
 .pr-l{ display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 10px 0; background: none; border: 0; border-top: 1px solid var(--linha); text-align: left; font-size: .94rem; cursor: pointer; } .pr-k{ width: 74px; flex-shrink: 0; color: var(--suave); font-size: .84rem; } .pr-v{ flex: 1; line-height: 1.5; } .pr-v em{ font-style: normal; color: #A9A39A; }
 .pr-ops{ max-height: 38vh; overflow-y: auto; padding: 2px; }
+.fg-barra{ position: absolute; left: 0; top: 14px; bottom: 14px; width: 46px; touch-action: none; cursor: pointer; z-index: 1; } .fg-barra[hidden]{ display: none; }
+.fg-barra i{ position: absolute; inset: 12px 16px; background: rgba(255,255,255,.55); clip-path: polygon(0 0, 100% 0, 58% 100%, 42% 100%); } .fg-claro .fg-barra i, .fg-vazio .fg-barra i{ background: rgba(28,28,28,.3); }
+.fg-barra b{ position: absolute; left: 11px; width: 24px; height: 24px; margin-bottom: -12px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4); }
