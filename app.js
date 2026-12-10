@@ -6,10 +6,10 @@
   "use strict";
   const APP = window.APP || {};
   const $ = (id) => document.getElementById(id);
-  const VERSAO_APP = "0.3 · Treino";
+  const VERSAO_APP = "0.4 · Corpo";
 
   // Tabelas do app (cada etapa acrescenta as suas) — usadas no "Exportar meus dados"
-  const TABELAS = ["ritual_perfil", "ritual_pesos", "ritual_produtos", "ritual_skincare_passos", "ritual_plano", "ritual_rotina_itens", "ritual_rotina_marcas", "ritual_agua", "ritual_programas", "ritual_treinos", "ritual_treino_sessoes", "ritual_cardios"];
+  const TABELAS = ["ritual_perfil", "ritual_pesos", "ritual_produtos", "ritual_skincare_passos", "ritual_plano", "ritual_rotina_itens", "ritual_rotina_marcas", "ritual_agua", "ritual_programas", "ritual_treinos", "ritual_treino_sessoes", "ritual_cardios", "ritual_avaliacoes", "ritual_avaliacao_fotos"];
 
   // Prévia local sem login (só no computador, nunca no endereço publicado)
   const ehLocal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -123,13 +123,13 @@
     cuidados: (el) => { el.innerHTML = `<div class="cab"><small>cabelo e skincare</small><h2>Cuidados</h2></div>${emBreve("Cronograma capilar e skincare", "Etapa 8")}`; },
     mais: (el) => { el.innerHTML = `<div class="cab"><small>${esc(APP.nome || "RotinaLab")}</small><h2>Mais</h2></div>
       <div class="c menu">
-        ${itemMenu("corpo", "Corpo", "peso, medidas, relatório em PDF", "", false)}
+        ${itemMenu("corpo", "Corpo", "medidas, fotos e antes e depois", "corpo", true)}
         ${itemMenu("noite", "Noite", "sono, meditação, gratidão", "", false)}
         ${itemMenu("plano", "Meu Plano 2027", "metas do ano e figurinhas", "", false)}
         ${itemMenu("comprar", "Comprar", "produtos acabando", "", false)}
         ${itemMenu("atalho", "Atalho do iPhone", "passos, calorias e sono", "", false)}
         ${itemMenu("refazer", "Revisar o primeiro acesso", "mudar suas respostas (nada é apagado)", "refazer", true)}
-        ${itemMenu("exportar", "Exportar meus dados", "cópia de segurança em JSON", "exportar", true)}
+        ${itemMenu("exportar", "Exportar meus dados", "cópia de segurança em JSON (sem as fotos)", "exportar", true)}
       </div>
       <button type="button" class="link-sair" data-acao="sair">Sair da conta</button>
       <p class="versao">${esc(APP.nome || "RotinaLab")} · versão ${VERSAO_APP}</p>`; }
@@ -176,11 +176,13 @@
   $("conteudo").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-acao]");
     if (!b) return;
+    if (b.dataset.acao === "corpo" && window.RL_Corpo) window.RL_Corpo.render($("conteudo"));
     if (b.dataset.acao === "exportar") exportarDados();
     if (b.dataset.acao === "refazer") abrirPrimeiroAcesso();
     if (b.dataset.acao === "sair"){
       if (!confirm("Sair da conta neste aparelho?")) return;
       if (db) await db.auth.signOut();
+      if (window.RL_Corpo) window.RL_Corpo.limpar();
       estado.usuario = null; estado.perfil = null;
       mostrar("telaLogin");
     }

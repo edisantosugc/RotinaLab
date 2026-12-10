@@ -248,3 +248,37 @@ button:focus-visible{ outline: 2px solid var(--azul); outline-offset: 2px; }
 html, body, button, input, .d{ touch-action: manipulation; }
 button.d{ font: inherit; font-size: .8rem; color: var(--tinta); cursor: pointer; padding: 0; }
 .x.apagar{ width: auto; padding: 0 12px; font-size: .82rem; color: #9A3B1E; }
+
+/* ===================== Etapa 5: Corpo ===================== */
+.mb12{ margin-bottom: 12px; }
+.meds{ padding: 4px 14px; }
+.med{ display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--linha); font-size: .94rem; min-height: 54px; }
+.med:first-child{ border-top: 0; }
+.med small{ display: block; font-size: .76rem; color: var(--suave); }
+.med.dois{ display: grid; grid-template-columns: minmax(0, 1fr) 88px 88px; gap: 8px; }
+.med.h{ min-height: 0; font-size: .76rem; color: var(--suave); text-align: center; padding-bottom: 2px; }
+.cp{ display: flex; align-items: center; width: 112px; height: 44px; border: 1px solid var(--linha); border-radius: 12px; padding: 0 10px; background: #fff; }
+.cp:focus-within{ border-color: #BDB6AC; }
+.med.dois .cp{ width: auto; padding: 0 8px; } .cp.data{ width: 160px; }
+.cp input{ flex: 1; min-width: 0; width: 100%; border: 0; outline: 0; background: none; text-align: right; font-size: 1rem; }
+.cp i{ font-style: normal; font-size: .74rem; color: var(--suave); margin-left: 4px; }
+.sil{ fill: #CFC9C0; } .sil g{ fill: none; stroke: #CFC9C0; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.fotos{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ft{ display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; border: 1px dashed #C6C0B8; border-radius: 14px; background: #fff; padding: 8px 4px; cursor: pointer; font-size: .82rem; }
+.ft .sil{ width: 70%; aspect-ratio: 3/4; }
+.ft.ok{ border: 1px solid var(--linha); background: var(--cinza); padding: 4px 4px 8px; }
+.ft img{ width: 100%; aspect-ratio: 3/4; object-fit: contain; border-radius: 10px; display: block; }
+.foto-grande img{ display: block; width: 100%; max-height: 62vh; object-fit: contain; border-radius: 14px; background: var(--cinza); margin: 10px 0 12px; min-height: 120px; }
+.tb{ width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.tb th, .tb td{ text-align: right; padding: 9px 0; border-bottom: 1px solid var(--linha); white-space: nowrap; }
+.tb th{ font-size: .76rem; font-weight: 500; color: var(--suave); } .tb td:first-child{ text-align: left; white-space: normal; }
+.poses{ display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+.poses button{ border: 1px solid var(--linha); border-radius: 12px; background: #fff; padding: 6px 2px; font-size: .68rem; cursor: pointer; color: var(--suave); }
+.poses .sil{ display: block; width: 62%; margin: 0 auto 4px; }
+.poses button.on{ border-color: var(--tinta); box-shadow: 0 0 0 1px var(--tinta); color: var(--tinta); }
+.poses button:disabled{ opacity: .4; cursor: default; }
+.ad{ display: grid; grid-template-columns: 1fr 1fr; gap: 6px; text-align: center; }
+.ad img, .ad .falta{ display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 3/4; object-fit: contain; background: var(--cinza); border-radius: 12px; margin-bottom: 6px; color: var(--suave); font-size: .84rem; }
+.ad b{ font-size: .88rem; }
+.graf{ width: 100%; display: block; } .graf text{ font-size: 12px; text-anchor: middle; fill: var(--tinta); } .graf .dt{ font-size: 10px; fill: var(--suave); }
+.op > .seta{ margin-left: auto; padding-left: 8px; font-size: 1.4rem; }
