@@ -86,7 +86,7 @@
   }
   function subtitulo(it){
     if (it.detalhe && it.tipo !== "banho") return esc(it.detalhe);
-    if (it.tipo === "treino" && s.treinoDesde) return `começa em ${s.treinoDesde.slice(8, 10)}/${s.treinoDesde.slice(5, 7)}, até lá não conta`;
+    if (it.tipo === "treino" && s.treinoDesde) return s.feitos.has(it.id) ? "treino feito" : "treinou? toque pra marcar";
     if (it.tipo === "banho" && s.cabelo) return "cabelo: " + esc(s.cabelo);
     if (it.tipo === "skincare_manha") return s.passos.manha ? `${s.passos.manha} passos` : "falta montar os passos";
     if (it.tipo === "skincare_noite") return s.passos.noite ? `${s.passos.noite} passos` : "falta montar os passos";

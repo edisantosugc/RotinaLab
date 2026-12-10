@@ -68,6 +68,7 @@
       t.treinos = data || [];
     }
     // histórico: a última vez de cada exercício (pelo nome, vale entre treinos diferentes)
+    t.feitoHoje = (sess.data || []).some(s => s.data === hojeISO());
     t.historico = {};
     (sess.data || []).forEach(s => (s.detalhes || []).forEach(d => {
       const k = chaveEx(d.nome);
@@ -311,7 +312,7 @@
     if (t.vista === "cardio"){ el.innerHTML = nav + telaCardio(); return; }
     if (t.vista === "constancia"){ el.innerHTML = nav + `<p class="ajuda">Carregando…</p>`; desenharConstancia(nav); return; }
     if (sessao){ el.innerHTML = nav + telaSessao(sessao); ligarRelogioTreino(); return; }
-    el.innerHTML = nav + telaDia() + `<button type="button" class="op mt12" data-planilha><span><b>Atualizar planilha</b><span class="s">mudou o treino? suba o PDF novo</span></span><span class="seta">›</span></button>`;
+    el.innerHTML = nav + (t.feitoHoje ? `<div class="c linha2"><b>Treino de hoje feito ✓</b><button type="button" class="link-sair sem-mt" data-vista="constancia">ver ou apagar</button></div>` : "") + telaDia() + (t.feitoHoje ? "" : `<button type="button" class="btn cont mt8" data-treino-feito>Treino feito, sem abrir a ficha</button>`) + `<button type="button" class="op mt12" data-planilha><span><b>Atualizar planilha</b><span class="s">mudou o treino? suba o PDF novo</span></span><span class="seta">›</span></button>`;
   }
 
   // ---------- Treino do dia (antes de começar) ----------
@@ -567,6 +568,20 @@
       }
     });
   }
+  // treinou fora da ficha do app: registra só que foi feito (e o tempo, se ela quiser)
+  function folhaTreinoFeito(){
+    let min = 0; const html = () => `<div class="puxador"></div><h3>Treino feito</h3><p class="ajuda">Pra quando você treinou e não usou a ficha daqui. Conta na constância e no Hoje.</p><label class="campo"><span>Qual treino (opcional)</span><input type="text" id="tfN" maxlength="60" placeholder="ex.: pernas"></label><div class="campo"><span>Quanto tempo (opcional)</span><div class="num"><button type="button" data-m="-5">−</button><b class="cd-int">${min ? min + " min" : "—"}</b><button type="button" data-m="5">+</button></div></div><button type="button" class="btn" data-k="ok">Marcar treino feito</button><button type="button" class="link-sair" data-k="nao">Cancelar</button>`;
+    RL.abrirFolha("", (f) => { f.innerHTML = html(); f.addEventListener("click", async (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.m){ min = Math.max(0, Math.min(240, (min || (b.dataset.m > 0 ? 40 : 0)) + Number(b.dataset.m))); const v = f.querySelector("#tfN").value; f.innerHTML = html(); f.querySelector("#tfN").value = v; return; }
+      if (b.dataset.k === "ok"){
+        const nome = f.querySelector("#tfN").value.trim() || "Treino", bb = db(); b.disabled = true;
+        if (bb){ const { error } = await bb.from("ritual_treino_sessoes").insert({ data: hojeISO(), treino_nome: nome, duracao_seg: min * 60, detalhes: [] }); if (error){ console.error(error); RL.avisar("Não deu pra salvar. Confere a internet."); b.disabled = false; return; } await marcarNoHoje("treino", hojeISO()); }
+        t.feitoHoje = true; RL.fecharFolha(); RL.avisar("Treino feito ✓"); desenhar(); oferecerFigurinha("treino", nome, min); return;
+      }
+      RL.fecharFolha();
+    }); });
+  }
   // terminou: oferece a figurinha pro Story (só abre se ela quiser)
   function oferecerFigurinha(tipo, nome, minutos){
     if (!window.RL_Figurinhas) return;
@@ -594,6 +609,7 @@
       if (error){ console.error(error); RL.avisar("Não deu pra salvar. Confere a internet e tenta de novo."); return false; }
       await marcarNoHoje("treino", s.data);
     }
+    if (s.data === hojeISO()) t.feitoHoje = true;
     detalhes.forEach(d => { t.historico[chaveEx(d.nome)] = Object.assign({ data: s.data }, d); });
     guardarSessao(null);
     return true;
@@ -856,6 +872,7 @@
       t.vista = d.vista; desenhar(); window.scrollTo(0, 0); return;
     }
     if (d.voltarLista != null){ t.escolhido = null; desenhar(); window.scrollTo(0, 0); return; }
+    if (d.treinoFeito != null) return folhaTreinoFeito();
     if (d.planilha != null) return window.RL_Planilha && window.RL_Planilha.abrir();
     if (d.trocar != null) return abrirTrocar();
     if (d.escolher){ t.escolhido = d.escolher; desenhar(); return; }

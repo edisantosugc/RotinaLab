@@ -351,3 +351,4 @@ button.d{ font: inherit; font-size: .8rem; color: var(--tinta); cursor: pointer;
 .pl-cron{ display: grid; grid-template-columns: 34px repeat(var(--s), minmax(0, 1fr)); gap: 5px; align-items: center; } .pl-cron small{ font-size: .74rem; color: var(--suave); text-align: center; } .pl-cron button{ height: 38px; border: 1px solid var(--linha); border-radius: 10px; background: #fff; font-size: .94rem; color: var(--suave); cursor: pointer; } .pl-cron .t{ border-color: var(--tinta); color: var(--tinta); font-weight: 600; }
 .pl-data{ position: relative; } .pl-data input{ position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; } .pl-duv{ color: #9A3B1E; font-size: .78rem; } .ex-linha .pl-duv{ display: block; }
 .pl-bl{ border-top: 1px solid var(--linha); padding: 12px 0 4px; } .pl-bl .q{ white-space: nowrap; }
+.link-sair.sem-mt{ margin: 0; padding: 4px; }
