@@ -8,12 +8,12 @@
   const RL = window.RL, M = window.RL_FigMotor, esc = RL.esc;
   const LETRAS = "https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Alex+Brush&family=Amatic+SC:wght@700&family=Anton&family=Caveat+Brush&family=Caveat:wght@700&family=Dancing+Script:wght@700&family=Instrument+Sans:wght@500..700&family=Nothing+You+Could+Do&family=Pacifico&family=Playfair+Display:ital,wght@1,700&family=Quicksand:wght@400..700&family=Sacramento&family=Shrikhand&family=Special+Elite&family=Titan+One&display=swap";
   const EMOJIS = ["✨", "💪", "💧", "☕", "🥱", "😂", "🥹", "🦋", "🌸", "☀️", "🌙", "🔥", "💙", "🍿", "🧘‍♀️", "🚴‍♀️"];
-  const PADRAO = { estilo: "Deco + cursiva", dest: [], simb: "", cor: "#FFFFFF", cor2: "#FFFFFF", contorno: false, modelo: "cima", extra: "", enf: [], emoji: "✨" };
+  const PADRAO = { estilo: "Deco + cursiva", dest: [], simb: "", cor: "#FFFFFF", cor2: "#FFFFFF", contorno: false, modelo: "cima", extra: "", enf: [], emoji: "✨", linhas: "", esp: 0, lugar: {}, tam: {}, des: {} };
 
   let el = null, vez = 0, tema = "Bom dia", minhas = [];
-  let tela = null, o = null, guia = "Frase", fundo = "foto", idMinha = null, extras = [], arquivo = null, desenho = 0, aoFechar = null;
+  let tela = null, o = null, guia = "Frase", fundo = "foto", idMinha = null, extras = [], mexer = null, janela = null, arquivo = null, desenho = 0, aoFechar = null;
   const db = () => (RL.estado.usuario ? RL.db : null);
-  const copia = (c) => Object.assign({}, PADRAO, c, { dest: (c.dest || []).slice(), enf: (c.enf || []).slice() });
+  const copia = (c) => Object.assign({}, PADRAO, c, { dest: (c.dest || []).slice(), enf: (c.enf || []).slice(), lugar: Object.assign({}, c.lugar), tam: Object.assign({}, c.tam), des: Object.assign({}, c.des) });
   const pronta = (p) => { const [frase, dest] = M.ler(p.frase); const { est, ...resto } = p; return copia(Object.assign({}, resto, { frase, dest, estilo: est })); };
   // o estilo é guardado pelo nome, pra não quebrar se a lista mudar de ordem
   const paraMotor = (c) => Object.assign({}, c, { estilo: Math.max(0, M.estilo(c.estilo)), simb: M.SIMB[c.simb] ? c.simb : "" });
@@ -76,7 +76,8 @@
       <div class="duas"><button type="button" class="btn cont" data-copiar>Copiar</button><button type="button" class="btn" data-salvar>Salvar</button></div>
       <button type="button" class="link-sair fg-guardar" data-guardar></button></div>`;
     tela.addEventListener("click", cliqueEditor);
-    tela.addEventListener("input", (e) => { const k = e.target.dataset.outra; if (k){ o[k] = e.target.value; ver(); } });
+    tela.querySelector(".fg-fig").addEventListener("pointerdown", arrastar);
+    tela.addEventListener("input", (e) => { if (e.target.id === "fgEmoji"){ const v = e.target.value.trim(); if (v){ o.emoji = v; ver(); } return; } const k = e.target.dataset.outra; if (k){ o[k] = e.target.value; ver(); } });
     document.body.appendChild(tela); document.body.classList.add("sem-rolagem");
     pintar(); ver();
     carregarLetras().then(() => { if (tela){ pintar(); ver(); } });
@@ -94,6 +95,8 @@
   function ver(){
     if (!tela) return;
     const minha = ++desenho, cena = tela.querySelector(".fg-cena"), grande = desenhar(o);
+    janela = grande.janela || null;
+    tela.querySelector(".fg-fig").classList.toggle("mexe", guia === "Enfeite" && !!alvoMexer());
     cena.className = "fg-cena fg-" + fundo;
     tela.querySelectorAll("[data-fundo]").forEach(b => b.classList.toggle("on", b.dataset.fundo === fundo));
     tela.querySelector(".fg-guardar").textContent = idMinha ? "Guardar mudanças" : "Guardar em Minhas";
@@ -103,10 +106,28 @@
     }, "image/png"));
     arquivo.catch(() => {});
   }
+  /* ---------------- enfeites: lugar, tamanho e arrastar ---------------- */
+  const NOMES = { coracao: "Coração", brilho: "Brilho", carinha: "Carinha", flor: "Florzinha", raios: "Raios", emoji: "Emoji" };
+  const semEnfeite = () => ["roda", "chave"].includes(o.modelo);
+  const enfSoltos = () => semEnfeite() ? [] : o.enf.filter(k => NOMES[k]);
+  function alvoMexer(){ const l = enfSoltos(); if (!l.includes(mexer)) mexer = l[l.length - 1] || null; return mexer; }
+  function arrastar(ev){
+    const k = alvoMexer(); if (guia !== "Enfeite" || !k || !janela) return;
+    ev.preventDefault();
+    const fig = ev.currentTarget, cena = tela.querySelector(".fg-cena"), L = cena.clientWidth - 92, A = cena.clientHeight - 24;
+    // janela maior e parada durante o arrasto, pra figurinha não pular debaixo do dedo
+    const f = [janela[0] - janela[2] * .25, janela[1] - janela[3] * .25, Math.round(janela[2] * 1.5), Math.round(janela[3] * 1.5)], escala = 1 / Math.min(L / f[2], A / f[3], 1);
+    const ini = (o.des[k] || [0, 0]).slice(), x0 = ev.clientX, y0 = ev.clientY; let pedido = 0, mexeu = false;
+    const pintaJa = () => { pedido = 0; if (tela) fig.replaceChildren(M.suave(M.figurinha(paraMotor(o), f), L, A)); };
+    const move = (e) => { mexeu = true; o.des[k] = [ini[0] + (e.clientX - x0) * escala, ini[1] + (e.clientY - y0) * escala]; if (!pedido) pedido = requestAnimationFrame(pintaJa); };
+    const fim = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", fim); window.removeEventListener("pointercancel", fim); if (pedido) cancelAnimationFrame(pedido); if (mexeu && tela) ver(); };
+    window.addEventListener("pointermove", move); window.addEventListener("pointerup", fim); window.addEventListener("pointercancel", fim);
+  }
   function pintar(){
     const p = tela.querySelector(".fg-painel");
     tela.querySelector(".fg-guias").innerHTML = ["Frase", "Estilo", "Formato", "Símbolo", "Enfeite", "Cor"].map(g => `<button type="button" data-guia="${g}" class="${g === guia ? "on" : ""}">${g}</button>`).join("");
     const opc = (at, l, v) => `<div class="fg-chs">${l.map(([k, n]) => `<button type="button" data-${at}="${esc(k)}" class="${(Array.isArray(v) ? v.includes(k) : k === v) ? "on" : ""}">${esc(n)}</button>`).join("")}</div>`;
+    const regua = (at, txt) => `<div class="num fg-regua"><button type="button" data-${at}="-1" aria-label="Menos">−</button><b>${txt}</b><button type="button" data-${at}="1" aria-label="Mais">+</button></div>`;
     const bolas = (at, v) => `<div class="fg-chs">${M.CORES.map(([n, c]) => `<button type="button" class="fg-bola ${c === v ? "on" : ""}" data-${at}="${c}" style="background:${c}" aria-label="${n}"></button>`).join("")}<label class="fg-outra" aria-label="Outra cor"><input type="color" data-outra="${at}" value="${esc(v)}"></label></div>`;
     if (guia === "Frase") p.innerHTML = `<div class="fg-nova"><input type="text" id="fgFrase" maxlength="90" placeholder="Escreva a sua frase" autocomplete="off"><button type="button" data-usar>Usar</button></div>
       <h4>Toque nas palavras que quer destacar</h4><div class="fg-pals">${o.frase.split(" ").map((w, i) => `<button type="button" data-pal="${i}" class="${o.dest.includes(i) ? "on" : ""}">${esc(w)}</button>`).join("")}</div>
@@ -116,12 +137,12 @@
       const botoes = Array.from(p.querySelectorAll("[data-estilo]")), cor2 = M.lum(o.cor2) > 170 ? "#1C1C1C" : o.cor2;
       emFila(botoes, (b) => b.firstChild.append(M.suave(desenhar(Object.assign({}, o, { estilo: b.dataset.estilo, simb: "", modelo: "cima", extra: "", enf: [], contorno: false, cor: "#1C1C1C", cor2 })), 140, 54)), () => tela && botoes[0].isConnected);
     }
-    if (guia === "Formato") p.innerHTML = opc("modelo", [["cima", "Normal"], ["lado", "Símbolo do lado"], ["caixa", "Caixinha"], ["balao", "Balão de conversa"], ["roda", "Em roda"], ["chave", "Botão ligado"], ["carregando", "Carregando"]], o.modelo) + (o.modelo === "lado" && !o.simb ? `<p class="sub mt8">Escolha um símbolo pra ele aparecer do lado.</p>` : "") + `<h4>Linha pequena</h4>` + opc("extra", [["", "Nada"]].concat(extras), o.extra);
+    if (guia === "Formato") p.innerHTML = opc("modelo", [["cima", "Normal"], ["lado", "Símbolo do lado"], ["caixa", "Caixinha"], ["balao", "Balão de conversa"], ["roda", "Em roda"], ["chave", "Botão ligado"], ["carregando", "Carregando"]], o.modelo) + (o.modelo === "lado" && !o.simb ? `<p class="sub mt8">Escolha um símbolo pra ele aparecer do lado.</p>` : "") + (o.modelo === "roda" ? "" : `<h4>Linhas da frase</h4>` + opc("linhas", [["", "Automático"], ["reta", "Tudo numa linha"], ["uma", "Uma palavra por linha"]], o.linhas) + (o.linhas === "reta" ? "" : `<h4>Espaço entre as linhas</h4>${regua("esp", Math.round(o.esp * 100) + "%")}`)) + `<h4>Linha pequena</h4>` + opc("extra", [["", "Nada"]].concat(extras), o.extra);
     if (guia === "Símbolo"){
       p.innerHTML = `<button type="button" class="fg-sem ${o.simb ? "" : "on"}" data-sem>Sem símbolo, só escrita</button><div class="fg-simbs">${Object.keys(M.SIMB).map(k => `<button type="button" data-simb="${k}" class="${k === o.simb ? "on" : ""}">${esc(M.SIMB[k][0])}</button>`).join("")}</div>`;
       p.querySelectorAll("[data-simb]").forEach(b => { const c = document.createElement("canvas"); c.width = c.height = 144; M.simbolo(c.getContext("2d"), b.dataset.simb, 12, 12, 120, "#1C1C1C"); b.prepend(M.suave(c, 38, 38)); });
     }
-    if (guia === "Enfeite") p.innerHTML = `<h4>Pode escolher mais de um</h4>` + opc("enf", [["coracao", "Coração"], ["brilho", "Brilho"], ["carinha", "Carinha"], ["flor", "Florzinha"], ["raios", "Raios"], ["sublinha", "Sublinhado"], ["circula", "Circulado"], ["emoji", "Emoji"]], o.enf) + (o.enf.includes("emoji") ? `<h4>Qual emoji</h4>` + opc("emoji", EMOJIS.map(e => [e, e]), o.emoji) : "") + (["roda", "chave"].includes(o.modelo) ? `<p class="sub mt8">Neste formato os enfeites não aparecem.</p>` : "");
+    if (guia === "Enfeite") p.innerHTML = `<h4>Pode escolher mais de um</h4>` + opc("enf", [["coracao", "Coração"], ["brilho", "Brilho"], ["carinha", "Carinha"], ["flor", "Florzinha"], ["raios", "Raios"], ["sublinha", "Sublinhado"], ["circula", "Circulado"], ["emoji", "Emoji"]], o.enf) + (o.enf.includes("emoji") ? `<h4>Qual emoji</h4><div class="fg-emojis"><input type="text" id="fgEmoji" maxlength="16" placeholder="Outro" aria-label="Outro emoji" autocomplete="off">${opc("emoji", EMOJIS.map(e => [e, e]), o.emoji)}</div>` : "") + (alvoMexer() ? (enfSoltos().length > 1 ? `<h4>Qual você quer mexer</h4>` + opc("mexer", enfSoltos().map(k => [k, NOMES[k]]), mexer) : "") + `<h4>Onde fica</h4>` + opc("lugar", [["", "Automático"], ["cima", "Em cima"], ["baixo", "Embaixo"], ["antes", "Antes da frase"], ["depois", "Depois da última palavra"]], o.des[mexer] ? null : o.lugar[mexer] || "") + `<p class="sub mt8">Ou arraste com o dedo ali na prévia.</p><h4>Tamanho</h4>${regua("tamanho", Math.round((o.tam[mexer] || 1) * 100) + "%")}` : "") + (semEnfeite() ? `<p class="sub mt8">Neste formato os enfeites não aparecem.</p>` : "");
     if (guia === "Cor") p.innerHTML = `<h4>Frase</h4>${bolas("cor", o.cor)}<h4>Destaque, enfeite e balão</h4>${bolas("cor2", o.cor2)}<h4>Contorno de adesivo</h4>${opc("ct", [["0", "Sem"], ["1", "Com"]], o.contorno ? "1" : "0")}`;
   }
 
@@ -168,7 +189,7 @@
     if (d.salvar != null) return salvar();
     if (d.guardar != null) return guardar(b);
     if (d.apagar != null) return apagar();
-    if (d.guia){ guia = d.guia; pintar(); tela.querySelector(".fg-painel").scrollTop = 0; return; }
+    if (d.guia){ guia = d.guia; pintar(); tela.querySelector(".fg-fig").classList.toggle("mexe", guia === "Enfeite" && !!alvoMexer()); tela.querySelector(".fg-painel").scrollTop = 0; return; }
     if (d.fundo){ fundo = d.fundo; return ver(); }
     if (d.usar != null){
       const v = tela.querySelector("#fgFrase").value.trim().replace(/\*/g, "").replace(/\s+/g, " "); if (!v){ RL.avisar("Escreve a frase primeiro."); return; }
@@ -181,7 +202,12 @@
     else if (d.cor2) o.cor2 = d.cor2;
     else if (d.ct) o.contorno = d.ct === "1";
     else if (d.emoji) o.emoji = d.emoji;
-    else if (d.enf) o.enf = o.enf.includes(d.enf) ? o.enf.filter(k => k !== d.enf) : o.enf.concat(d.enf);
+    else if (d.enf){ if (o.enf.includes(d.enf)){ o.enf = o.enf.filter(k => k !== d.enf); delete o.des[d.enf]; } else { o.enf = o.enf.concat(d.enf); if (NOMES[d.enf]) mexer = d.enf; } }
+    else if (d.mexer) mexer = d.mexer;
+    else if (d.lugar != null){ o.lugar[mexer] = d.lugar; delete o.des[mexer]; }
+    else if (d.tamanho) o.tam[mexer] = Math.max(.5, Math.min(3, Math.round(((o.tam[mexer] || 1) + Number(d.tamanho) * .25) * 100) / 100));
+    else if (d.linhas != null) o.linhas = d.linhas;
+    else if (d.esp) o.esp = Math.max(-.2, Math.min(1.5, Math.round((o.esp + Number(d.esp) * .1) * 10) / 10));
     else if (d.modelo) o.modelo = d.modelo;
     else if (d.extra != null) o.extra = d.extra;
     else return;

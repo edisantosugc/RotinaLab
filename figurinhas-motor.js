@@ -72,10 +72,31 @@ function simbolo(x, k, px, py, t, cor, ct){
 function carimbo(x, d, px, py, t, cor, ct){ const f = forma(d), e = t / 64; x.save(); x.translate(px, py); x.scale(e, e); x.lineJoin = "round"; if (ct){ x.strokeStyle = ct; x.lineWidth = 18 / e; x.stroke(f); } x.fillStyle = cor; x.fill(f); x.restore(); }
 function traco(x, desenhar, cor, larg, ct){ x.save(); x.lineCap = x.lineJoin = "round"; if (ct){ x.strokeStyle = ct; x.lineWidth = larg + 16; x.beginPath(); desenhar(); x.stroke(); } x.strokeStyle = cor; x.lineWidth = larg; x.beginPath(); desenhar(); x.stroke(); x.restore(); }
 
+// enfeites que ocupam lugar próprio (sublinhado e circulado acompanham a palavra)
+const soltos = (o) => (o.enf || []).filter(k => k !== "sublinha" && k !== "circula");
+const tamEnf = (o, t, k) => Math.max(48, Math.min(120, t * .6)) * ((o.tam && o.tam[k]) || 1);
+// reserva espaço em cima, embaixo e dos lados pros enfeites que ela posicionou
+function margens(o, m){
+  const de = (l) => soltos(o).filter(k => (o.lugar || {})[k] === l), alt = (l) => de(l).length ? Math.max(...de(l).map(k => tamEnf(o, m.t, k))) * 1.25 : 0, lado = (l) => de(l).reduce((s, k) => s + tamEnf(o, m.t, k) * 1.3, 0);
+  m.cima = alt("cima"); m.baixo = alt("baixo"); m.h += m.cima + m.baixo; m.antes = lado("antes"); m.w += 2 * Math.max(m.antes, lado("depois"));
+  return m;
+}
 // monta as linhas: cada trecho (normal ou destaque) quebra separado, com a sua letra
 function montar(x, o, larg, alt){
   const [, A, B, cresce, jeito] = COMBOS[o.estilo], seg = [];
   o.frase.split(/\s+/).forEach((p, i) => { const d = jeito !== "uma" && o.dest.includes(i), u = seg[seg.length - 1]; if (u && u.d === d) u.p.push(p); else seg.push({ d, p: [p] }); });
+  const esp = o.esp || 0;
+  if (o.linhas === "reta"){ // tudo numa linha só, misturando as letras
+    for (let t = 210; ; t -= 3){
+      let off = 0; const vao = t * .3;
+      const ls = seg.map((s, n) => {
+        const tam = s.d ? t * cresce : t, l = s.d ? B : A, fonte = `${l[0]} ${tam}px "${l[1]}"`, u = s.p.map(p => s.d && (jeito === "maiuscula" || jeito === "vazada") ? p.toUpperCase() : p).join(" "), p = s.d && jeito === "tarja" ? tam * .34 : 0;
+        x.font = fonte; const w = x.measureText(u).width; if (n) off += vao; off += p; const it = { t: u, d: s.d, w, tam, fonte, off, mesma: n < seg.length - 1 }; off += w + p; return it;
+      });
+      const h = Math.max(...ls.map(l => l.tam * (jeito === "eco" && l.d ? 1.6 : 1.25)));
+      if (off <= Math.max(larg, 1150) || t <= 24){ ls.forEach(l => { l.h = h; l.linha = off; }); return margens(o, { ls, h, t, w: off }); }
+    }
+  }
   for (let t = 210; t >= 26; t -= 3){
     const ls = []; let ok = true, h = 0;
     seg.forEach(s => {
@@ -84,20 +105,21 @@ function montar(x, o, larg, alt){
       const fecha = () => {
         const w = x.measureText(u).width; if (w > max) ok = false;
         const k = jeito === "uma" ? 1.15 : !s.d ? 1.22 : jeito === "tarja" ? 1.45 : jeito === "eco" ? 1.6 : jeito ? 1.22 : cresce > 2 ? (/[gjpqyç]/.test(u) ? 1.16 : .86) : 1.12;
-        ls.push({ t: u, d: s.d, w, tam, fonte, h: tam * k }); h += tam * k;
+        ls.push({ t: u, d: s.d, w, tam, fonte, h: tam * k + t * esp }); h += tam * k + t * esp;
       };
-      s.p.forEach(p => { if (s.d && (jeito === "maiuscula" || jeito === "vazada")) p = p.toUpperCase(); const n = u ? u + " " + p : p; if (!u || x.measureText(n).width <= max) u = n; else { fecha(); u = p; } });
+      s.p.forEach(p => { if (s.d && (jeito === "maiuscula" || jeito === "vazada")) p = p.toUpperCase(); const n = u ? u + " " + p : p; if (!u || (o.linhas !== "uma" && x.measureText(n).width <= max)) u = n; else { fecha(); u = p; } });
       fecha();
     });
-    if (ok && h <= alt || t <= 28) return { ls, h, t, w: Math.max(...ls.map(l => l.w)) };
+    if (ok && h <= alt || t <= 28) return margens(o, { ls, h, t, w: Math.max(...ls.map(l => l.w)) });
   }
 }
 
 function escrever(x, o, m, cx, y, esq, ct, cores){
   const jeito = COMBOS[o.estilo][4], cf = cores ? cores[0] : o.cor, cd = cores ? cores[1] : o.cor2;
-  const y0 = y, alvos = [];
+  const y0 = y, alvos = [], eixo = cx; y += m.cima; if (esq) cx += m.antes;
   m.ls.forEach(l => {
     x.font = l.fonte; x.textAlign = esq ? "left" : "center"; x.textBaseline = "middle"; x.lineJoin = "round";
+    if (l.linha) cx = esq ? eixo + m.antes + l.off : eixo - l.linha / 2 + l.off + l.w / 2;
     const c = l.d ? cd : cf, my = y + l.h / 2, ini = esq ? cx : cx - l.w / 2;
     if (l.d && jeito === "tarja"){
       const p = l.tam * .34, a = l.tam * 1.3, meio = esq ? cx + p + l.w / 2 : cx;
@@ -117,23 +139,32 @@ function escrever(x, o, m, cx, y, esq, ct, cores){
       if (ct){ x.lineWidth = 24; x.strokeStyle = ct; x.strokeText(l.t, cx, my); }
       x.fillStyle = c; x.fillText(l.t, cx, my);
     }
-    alvos.push({ l, x: ini, y: my, w: l.w }); y += l.h;
+    const folga = l.d && jeito === "tarja" ? l.tam * .34 : 0;
+    alvos.push({ l, x: ini - folga, y: my, w: l.w + folga * 2 }); if (!l.mesma) y += l.h;
   });
-  const des = alvos.filter(a => a.l.d), alvo = des[des.length - 1] || alvos[alvos.length - 1], e = Math.max(48, Math.min(120, m.t * .6)), g = Math.max(6, m.t * .06);
+  const des = alvos.filter(a => a.l.d), alvo = des[des.length - 1] || alvos[alvos.length - 1], e0 = tamEnf(o, m.t, ""), g = Math.max(6, m.t * .06);
   const enf = o.enf || [];
   if (enf.includes("sublinha")) traco(x, () => { const a = alvo.x - 10, b = alvo.x + alvo.w + 10, yy = alvo.y + alvo.l.tam * .52; x.moveTo(a, yy); x.quadraticCurveTo((a + b) / 2, yy - g * 2.5, b, yy - g); x.quadraticCurveTo((a + b) / 2, yy + g * .5, a + (b - a) * .25, yy + g * 2.6); }, cd, g, ct);
-  if (enf.includes("circula")) traco(x, () => { const mx = alvo.x + alvo.w / 2, rx = alvo.w / 2 + e * .55, ry = alvo.l.tam * .66; x.ellipse(mx, alvo.y, rx, ry, -.03, -2.2, 3.7); x.ellipse(mx + 4, alvo.y - 3, rx * 1.03, ry * .93, .02, 3.8, 4.5); }, cd, g * .8, ct);
+  if (enf.includes("circula")) traco(x, () => { const mx = alvo.x + alvo.w / 2, rx = alvo.w / 2 + e0 * .55, ry = alvo.l.tam * .66; x.ellipse(mx, alvo.y, rx, ry, -.03, -2.2, 3.7); x.ellipse(mx + 4, alvo.y - 3, rx * 1.03, ry * .93, .02, 3.8, 4.5); }, cd, g * .8, ct);
   // os carimbos ocupam os cantos, um de cada vez
-  const p = alvos[0], u = alvos[alvos.length - 1], cantos = [[u.x + u.w + e * .25, u.y - e * .5], [p.x - e * 1.2, p.y - e * .85], [p.x + p.w + e * .15, p.y - e * 1.1], [u.x - e * 1.25, u.y - e * .2]];
+  const p = alvos[0], u = alvos[alvos.length - 1], cantos = (e) => [[u.x + u.w + e * .32, u.y - e * .5], [p.x - e * 1.2, p.y - e * .85], [p.x + p.w + e * .15, p.y - e * 1.1], [u.x - e * 1.25, u.y - e * .2]];
+  const esqT = Math.min(...alvos.map(a => a.x)), dirT = Math.max(...alvos.map(a => a.x + a.w)), lg = o.lugar || {}, anda = {};
+  const fila = (l) => soltos(o).filter(k => lg[k] === l).reduce((s, k) => s + tamEnf(o, m.t, k) * 1.25, 0);
   let n = 0;
-  enf.filter(k => !["sublinha", "circula"].includes(k)).forEach(k => {
-    const [px, py] = cantos[n++ % 4];
+  soltos(o).forEach(k => {
+    const e = tamEnf(o, m.t, k), l = lg[k] || "", a0 = anda[l] || 0, dx = (o.des && o.des[k]) || [0, 0]; let pt;
+    anda[l] = a0 + e * 1.25;
+    if (l === "cima" || l === "baixo") pt = [(esqT + dirT) / 2 - fila(l) / 2 + a0 + e * .125, l === "cima" ? y0 + m.cima - e * 1.12 : y + e * .12];
+    else if (l === "antes") pt = [p.x - fila(l) + a0, p.y - e / 2];
+    else if (l === "depois") pt = [u.x + u.w + a0 + e * .35, u.y - e / 2];
+    else pt = cantos(e)[n++ % 4];
+    const px = pt[0] + dx[0], py = pt[1] + dx[1];
     if (k === "coracao") carimbo(x, CORACAO, px, py, e, cd, ct);
     if (k === "brilho"){ carimbo(x, BRILHO, px, py, e, cd, ct); carimbo(x, BRILHO, px + e * .75, py - e * .45, e * .5, cd, ct); }
     if (k === "carinha") traco(x, () => { const a = px + e / 2, b = py + e / 2; x.arc(a, b - e * .05, e * .45, .35, 2.8); x.moveTo(a - e * .2, b - e * .35); x.lineTo(a - e * .2, b - e * .12); x.moveTo(a + e * .2, b - e * .35); x.lineTo(a + e * .2, b - e * .12); }, cd, g, ct);
     if (k === "raios") traco(x, () => { const a = px + e * .3, b = py + e; [[-.5, -.8], [0, -1], [.5, -.8]].forEach(([i, j]) => { x.moveTo(a + i * e * .5, b + j * e * .45); x.lineTo(a + i * e, b + j * e); }); }, cd, g, ct);
     if (k === "flor"){ const a = px + e / 2, b = py + e / 2; for (let i = 0; i < 5; i++){ const r = i * 1.2566 - .3; x.beginPath(); x.arc(a + Math.cos(r) * e * .27, b + Math.sin(r) * e * .27, e * .21, 0, 7); x.fillStyle = cd; x.fill(); } x.beginPath(); x.arc(a, b, e * .16, 0, 7); x.fillStyle = lum(cd) > 225 || lum(cd) < 60 ? "#FFE066" : "#FFFFFF"; x.fill(); }
-    if (k === "emoji" && o.emoji){ x.font = `${e * 1.15}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`; x.textAlign = n === 1 || n === 3 ? "left" : "right"; x.textBaseline = "middle"; x.fillStyle = "#000"; x.fillText(o.emoji, n === 1 || n === 3 ? px : px + e, py + e / 2); }
+    if (k === "emoji" && o.emoji){ x.font = `${e * 1.15}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.fillStyle = "#000"; x.fillText(o.emoji, px + e / 2, py + e / 2); }
   });
   return y0 + m.h;
 }
@@ -141,7 +172,8 @@ function escrever(x, o, m, cx, y, esq, ct, cores){
 // uma mesa de trabalho só, reaproveitada: o iPhone tem limite de memória pra desenhos grandes
 const mesa = document.createElement("canvas"); mesa.width = 1700; mesa.height = 1800;
 const mesaX = mesa.getContext("2d", { willReadFrequently: true });
-function figurinha(o){
+// corte: janela fixa [x, y, larg, alt], usada só enquanto arrasta um enfeite
+function figurinha(o, corte){
   const W = 1700, H = 1800, C = 850, c = mesa, x = mesaX; x.clearRect(0, 0, W, H);
   const ct = o.contorno ? (lum(o.cor) > 235 ? "#1C1C1C" : "#FFFFFF") : null;
   const peq = (y, cx = C, al = "center", cor = o.cor) => { if (!o.extra) return; x.font = '600 46px "Quicksand"'; x.textAlign = al; x.textBaseline = "middle"; if (ct){ x.lineJoin = "round"; x.lineWidth = 16; x.strokeStyle = ct; x.strokeText(o.extra, cx, y); } x.fillStyle = cor; x.fillText(o.extra, cx, y); };
@@ -189,11 +221,12 @@ function figurinha(o){
     const s = o.simb ? 250 : 0; if (s) simbolo(x, o.simb, C - 120, 180, 240, o.cor, ct);
     peq(escrever(x, o, montar(x, o, 960, s ? 720 : 920), C, 200 + s, false, ct) + 50);
   }
+  if (corte){ const r = document.createElement("canvas"); r.width = corte[2]; r.height = corte[3]; r.getContext("2d").drawImage(c, -corte[0], -corte[1]); return r; }
   // recorta no tamanho do desenho
   const d = x.getImageData(0, 0, W, H).data; let a = W, b = H, e = 0, f = 0;
   for (let j = 0; j < H; j += 2) for (let i = 0; i < W; i += 2) if (d[(j * W + i) * 4 + 3] > 8){ if (i < a) a = i; if (i > e) e = i; if (j < b) b = j; if (j > f) f = j; }
   if (e <= a){ const v = document.createElement("canvas"); v.width = v.height = 40; return v; }
-  const g = 24, r = document.createElement("canvas"); r.width = e - a + g * 2; r.height = f - b + g * 2; r.getContext("2d").drawImage(c, g - a, g - b); return r;
+  const g = 24, r = document.createElement("canvas"); r.width = e - a + g * 2; r.height = f - b + g * 2; r.getContext("2d").drawImage(c, g - a, g - b); r.janela = [a - g, b - g, r.width, r.height]; return r;
 }
 
 // Versão pra MOSTRAR na tela: encolhe aos poucos (metade por vez), pra não ficar serrilhado.
