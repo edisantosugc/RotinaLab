@@ -36,15 +36,16 @@
     }
     const uid = RL.estado.usuario.id;
     const desde = new Date(); desde.setDate(desde.getDate() - 90);
-    const [itens, marcas, agua, plano, passos, progs] = await Promise.all([
+    const [itens, marcas, agua, plano, passos, progs, saude] = await Promise.all([
       b.from("ritual_rotina_itens").select("*").eq("user_id", uid).eq("ativo", true).order("ordem"),
       b.from("ritual_rotina_marcas").select("item_id, data").eq("user_id", uid).gte("data", RL.diaISO(desde)),
       b.from("ritual_agua").select("copos").eq("user_id", uid).eq("data", hoje()).maybeSingle(),
       b.from("ritual_plano").select("*").eq("user_id", uid).eq("ano", ANO_PLANO).maybeSingle(),
       b.from("ritual_skincare_passos").select("periodo").eq("user_id", uid),
-      b.from("ritual_programas").select("inicio, fim").eq("user_id", uid).gte("fim", hoje()).order("inicio")
+      b.from("ritual_programas").select("inicio, fim").eq("user_id", uid).gte("fim", hoje()).order("inicio"),
+      b.from("ritual_saude").select("passos, kcal, atualizado").eq("user_id", uid).eq("data", hoje()).maybeSingle()
     ]);
-    s.itens = itens.data || [];
+    s.itens = itens.data || []; s.saude = saude.data || null;
     // programa de treino que ainda não começou: o treino só entra na conta a partir do início
     const pg = (progs.data || [])[0]; s.treinoDesde = pg && pg.inicio > hoje() ? pg.inicio : null;
     const ms = marcas.data || [];
@@ -133,6 +134,7 @@
       <div class="cab"><small>${data}</small><h2>${saudacao()}</h2></div>
       <div class="hoje-resumo"><span class="pilula">${feitos} de ${total} feitos</span>${seq >= 2 ? `<span class="seq">${seq} dias seguidos</span>` : ""}</div>
       ${s.faltaSono ? `<button type="button" class="op" data-dormiu><span><b>Como você dormiu?</b><span class="s">conta em 10 segundos</span></span><span class="seta">›</span></button>` : ""}
+      ${s.saude ? `<div class="c sd-hoje"><span><b>${window.RL_Saude.num(s.saude.passos)}</b><small>passos</small></span><span><b>${window.RL_Saude.num(s.saude.kcal)}</b><small>kcal em movimento</small></span></div>` : ""}
       ${plano}
       ${s.editando ? `<p class="ajuda">Use ↑ ↓ pra reordenar e ✎ pra mudar nome, horário, dias ou apagar. Itens que não são de hoje aparecem mais claros.</p>` : ""}
       ${secoes || `<div class="c em-breve"><b>Sua rotina está vazia</b>Adicione o primeiro item.</div>`}

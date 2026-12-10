@@ -6,10 +6,10 @@
   "use strict";
   const APP = window.APP || {};
   const $ = (id) => document.getElementById(id);
-  const VERSAO_APP = "1.0 · Noite";
+  const VERSAO_APP = "1.1 · Atalho do iPhone";
 
   // Tabelas do app (cada etapa acrescenta as suas) — usadas no "Exportar meus dados"
-  const TABELAS = ["ritual_perfil", "ritual_pesos", "ritual_produtos", "ritual_skincare_passos", "ritual_plano", "ritual_rotina_itens", "ritual_rotina_marcas", "ritual_agua", "ritual_programas", "ritual_treinos", "ritual_treino_sessoes", "ritual_cardios", "ritual_avaliacoes", "ritual_avaliacao_fotos", "ritual_figurinhas", "ritual_alimentos", "ritual_dieta_refeicoes", "ritual_dieta_registros", "ritual_compras", "ritual_cabelo_registros", "ritual_cabelo_estados", "ritual_skincare_marcas", "ritual_noites"];
+  const TABELAS = ["ritual_perfil", "ritual_pesos", "ritual_produtos", "ritual_skincare_passos", "ritual_plano", "ritual_rotina_itens", "ritual_rotina_marcas", "ritual_agua", "ritual_programas", "ritual_treinos", "ritual_treino_sessoes", "ritual_cardios", "ritual_avaliacoes", "ritual_avaliacao_fotos", "ritual_figurinhas", "ritual_alimentos", "ritual_dieta_refeicoes", "ritual_dieta_registros", "ritual_compras", "ritual_cabelo_registros", "ritual_cabelo_estados", "ritual_skincare_marcas", "ritual_noites", "ritual_saude"];
 
   // Prévia local sem login (só no computador, nunca no endereço publicado)
   const ehLocal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -144,7 +144,7 @@
         ${itemMenu("plano", "Meu Plano 2027", "metas do ano e mês a mês", "plano", true)}
         ${itemMenu("figurinha", "Figurinhas", "prontas e as suas, pro Story", "figurinhas", true)}
         ${itemMenu("comprar", "Comprar", "mercado e produtos acabando", "comprar", true)}
-        ${itemMenu("atalho", "Atalho do iPhone", "passos, calorias e sono", "", false)}
+        ${itemMenu("atalho", "Atalho do iPhone", "passos e calorias do Saúde", "atalho", true)}
         ${itemMenu("lembrete", "Lembrete do dia", "aviso no celular se faltar algo", "lembrete", true)}
         ${itemMenu("refazer", "Revisar o primeiro acesso", "mudar suas respostas (nada é apagado)", "refazer", true)}
         ${itemMenu("exportar", "Exportar meus dados", "cópia de segurança em JSON (sem as fotos)", "exportar", true)}
@@ -200,6 +200,7 @@
     if (b.dataset.acao === "comprar" && window.RL_Dieta) window.RL_Dieta.compras();
     if (b.dataset.acao === "lembrete" && window.RL_Lembrete) window.RL_Lembrete.abrirConfig();
     if (b.dataset.acao === "noite" && window.RL_Noite) window.RL_Noite.render($("conteudo"));
+    if (b.dataset.acao === "atalho" && window.RL_Saude) window.RL_Saude.abrir();
     if (b.dataset.acao === "exportar") exportarDados();
     if (b.dataset.acao === "refazer") abrirPrimeiroAcesso();
     if (b.dataset.acao === "sair"){
@@ -212,6 +213,7 @@
       if (window.RL_Lembrete) window.RL_Lembrete.limpar();
       if (window.RL_Planilha) window.RL_Planilha.limpar();
       if (window.RL_Noite) window.RL_Noite.limpar();
+      if (window.RL_Saude) window.RL_Saude.limpar();
       estado.usuario = null; estado.perfil = null;
       mostrar("telaLogin");
     }
