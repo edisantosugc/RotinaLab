@@ -6,7 +6,7 @@
   "use strict";
   const APP = window.APP || {};
   const $ = (id) => document.getElementById(id);
-  const VERSAO_APP = "0.8 · Lembrete";
+  const VERSAO_APP = "0.9 · Planilha em PDF";
 
   // Tabelas do app (cada etapa acrescenta as suas) — usadas no "Exportar meus dados"
   const TABELAS = ["ritual_perfil", "ritual_pesos", "ritual_produtos", "ritual_skincare_passos", "ritual_plano", "ritual_rotina_itens", "ritual_rotina_marcas", "ritual_agua", "ritual_programas", "ritual_treinos", "ritual_treino_sessoes", "ritual_cardios", "ritual_avaliacoes", "ritual_avaliacao_fotos", "ritual_figurinhas", "ritual_alimentos", "ritual_dieta_refeicoes", "ritual_dieta_registros", "ritual_compras", "ritual_cabelo_registros", "ritual_cabelo_estados", "ritual_skincare_marcas"];
@@ -209,6 +209,7 @@
       if (window.RL_Dieta) window.RL_Dieta.limpar();
       if (window.RL_Cuidados) window.RL_Cuidados.limpar();
       if (window.RL_Lembrete) window.RL_Lembrete.limpar();
+      if (window.RL_Planilha) window.RL_Planilha.limpar();
       estado.usuario = null; estado.perfil = null;
       mostrar("telaLogin");
     }

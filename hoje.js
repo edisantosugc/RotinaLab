@@ -13,7 +13,7 @@
   const IDEIAS = ["Passeio com o pet", "Duolingo", "Leitura", "LinkedIn", "Alongamento"];
 
   let el = null;
-  const s = { itens: [], feitos: new Set(), datasComMarca: new Set(), agua: 0, aguaMeta: 8, plano: null, treinosAno: 0, cardiosAno: 0, passos: { manha: 0, noite: 0 }, editando: false, carregado: false };
+  const s = { itens: [], feitos: new Set(), datasComMarca: new Set(), treinoDesde: null, agua: 0, aguaMeta: 8, plano: null, treinosAno: 0, cardiosAno: 0, passos: { manha: 0, noite: 0 }, editando: false, carregado: false };
   const db = () => (RL.estado.usuario ? RL.db : null);
   const hoje = () => RL.diaISO();
 
@@ -36,14 +36,17 @@
     }
     const uid = RL.estado.usuario.id;
     const desde = new Date(); desde.setDate(desde.getDate() - 90);
-    const [itens, marcas, agua, plano, passos] = await Promise.all([
+    const [itens, marcas, agua, plano, passos, progs] = await Promise.all([
       b.from("ritual_rotina_itens").select("*").eq("user_id", uid).eq("ativo", true).order("ordem"),
       b.from("ritual_rotina_marcas").select("item_id, data").eq("user_id", uid).gte("data", RL.diaISO(desde)),
       b.from("ritual_agua").select("copos").eq("user_id", uid).eq("data", hoje()).maybeSingle(),
       b.from("ritual_plano").select("*").eq("user_id", uid).eq("ano", ANO_PLANO).maybeSingle(),
-      b.from("ritual_skincare_passos").select("periodo").eq("user_id", uid)
+      b.from("ritual_skincare_passos").select("periodo").eq("user_id", uid),
+      b.from("ritual_programas").select("inicio, fim").eq("user_id", uid).gte("fim", hoje()).order("inicio")
     ]);
     s.itens = itens.data || [];
+    // programa de treino que ainda não começou: o treino só entra na conta a partir do início
+    const pg = (progs.data || [])[0]; s.treinoDesde = pg && pg.inicio > hoje() ? pg.inicio : null;
     const ms = marcas.data || [];
     s.feitos = new Set(ms.filter(m => m.data === hoje()).map(m => m.item_id));
     s.datasComMarca = new Set(ms.map(m => m.data));
@@ -83,6 +86,7 @@
   }
   function subtitulo(it){
     if (it.detalhe && it.tipo !== "banho") return esc(it.detalhe);
+    if (it.tipo === "treino" && s.treinoDesde) return `começa em ${s.treinoDesde.slice(8, 10)}/${s.treinoDesde.slice(5, 7)}, até lá não conta`;
     if (it.tipo === "banho" && s.cabelo) return "cabelo: " + esc(s.cabelo);
     if (it.tipo === "skincare_manha") return s.passos.manha ? `${s.passos.manha} passos` : "falta montar os passos";
     if (it.tipo === "skincare_noite") return s.passos.noite ? `${s.passos.noite} passos` : "falta montar os passos";
@@ -92,7 +96,8 @@
   /* ---------------- desenhar ---------------- */
   function desenhar(){
     const doDia = itensDeHoje();
-    const total = doDia.length, feitos = doDia.filter(i => s.feitos.has(i.id)).length;
+    const conta = doDia.filter(i => !(i.tipo === "treino" && s.treinoDesde && !s.feitos.has(i.id)));
+    const total = conta.length, feitos = conta.filter(i => s.feitos.has(i.id)).length;
     const seq = diasSeguidos();
     const data = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
     let plano = "";

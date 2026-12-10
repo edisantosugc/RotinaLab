@@ -311,7 +311,7 @@
     if (t.vista === "cardio"){ el.innerHTML = nav + telaCardio(); return; }
     if (t.vista === "constancia"){ el.innerHTML = nav + `<p class="ajuda">Carregando…</p>`; desenharConstancia(nav); return; }
     if (sessao){ el.innerHTML = nav + telaSessao(sessao); ligarRelogioTreino(); return; }
-    el.innerHTML = nav + telaDia();
+    el.innerHTML = nav + telaDia() + `<button type="button" class="op mt12" data-planilha><span><b>Atualizar planilha</b><span class="s">mudou o treino? suba o PDF novo</span></span><span class="seta">›</span></button>`;
   }
 
   // ---------- Treino do dia (antes de começar) ----------
@@ -319,13 +319,13 @@
     const h = hojeISO();
     const p = t.programa;
     if (!p) return `<div class="cab"><small>treino</small><h2>Treino</h2></div>
-      <div class="c em-breve"><b>Nenhum programa cadastrado ainda</b>Me manda a ficha no chat que eu coloco aqui.</div>
+      <div class="c em-breve"><b>Nenhum programa cadastrado ainda</b>Suba o PDF da planilha aqui embaixo.</div>
       <button type="button" class="btn cont" data-vista="cardio">Ir pro cardio</button>`;
     const prog = programado(h);
     const dow = DIAS[new Date().getDay()];
     let aviso = "";
     if (prog.tipo === "antes") aviso = `<div class="c aviso-prog"><b>${esc(p.nome)} começa em ${DIAS[lerData(p.inicio).getDay()]}, ${dataCurta(p.inicio)}</b><span class="sub">Até lá, dá pra treinar escolhendo um dos treinos abaixo.</span></div>`;
-    if (prog.tipo === "acabou") aviso = `<div class="c aviso-prog"><b>O programa ${esc(p.nome)} terminou em ${dataCurta(p.fim)}</b><span class="sub">Me manda a ficha do próximo mês no chat. Enquanto isso, dá pra repetir um dos treinos.</span></div>`;
+    if (prog.tipo === "acabou") aviso = `<div class="c aviso-prog"><b>O programa ${esc(p.nome)} terminou em ${dataCurta(p.fim)}</b><span class="sub">Suba a planilha do próximo mês aqui embaixo. Enquanto isso, dá pra repetir um dos treinos.</span></div>`;
 
     let codigo = t.escolhido;
     if (!codigo && prog.tipo === "treino") codigo = prog.codigo;
@@ -856,6 +856,7 @@
       t.vista = d.vista; desenhar(); window.scrollTo(0, 0); return;
     }
     if (d.voltarLista != null){ t.escolhido = null; desenhar(); window.scrollTo(0, 0); return; }
+    if (d.planilha != null) return window.RL_Planilha && window.RL_Planilha.abrir();
     if (d.trocar != null) return abrirTrocar();
     if (d.escolher){ t.escolhido = d.escolher; desenhar(); return; }
     if (d.comecar) return comecar(d.comecar);

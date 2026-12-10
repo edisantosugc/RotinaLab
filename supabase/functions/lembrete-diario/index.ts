@@ -51,15 +51,50 @@ const agoraSP = () => {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map((x) => [x.type, x.value]));
   return { dia: `${p.year}-${p.month}-${p.day}`, hora: `${p.hour}:${p.minute}` };
 };
-function frase(faltas: { curto: string }[]) {
-  const n = faltas.length, l = faltas.map((f) => f.curto), m = l.slice(0, 4);
-  const lista = n > 4 ? `${m.join(", ")} e mais ${n - 4}` : n > 1 ? `${m.slice(0, -1).join(", ")} e ${m[n - 1]}` : m[0];
-  return `${n === 1 ? "Falta 1" : `Faltam ${n}`} pra fechar o dia: ${lista}.`;
+type Item = { tipo: string; curto: string; copos?: number; feito: boolean };
+// frases do lembrete: {n} = como ela quer ser chamada, {l} = o que falta. Troca uma por dia.
+const FRASES: Record<string, [string, string][]> = {
+  geral: [
+    ["Ei, {n}! Bora fechar o dia? 💙", "Ainda falta marcar: {l}."],
+    ["{n}, o dia não se fecha sozinho 👀", "Bora de check-in? Falta: {l}."],
+    ["Bora de check-in, {n}? ✅", "Só falta me contar: {l}."],
+    ["{n}, fez e esqueceu de marcar? 🫣", "Tá faltando: {l}."],
+  ],
+  pouco: [
+    ["{n}, falta pouquinho ✨", "{l}, e o dia tá completo."],
+    ["Ei, {n}! Quase lá 💙", "Só falta: {l}."],
+  ],
+  uma: [
+    ["{n}, só falta uma coisinha 💙", "{l}. Marca e o dia tá feito!"],
+    ["Ei, {n}, é só isso! ✨", "Falta {l} e fechou o dia."],
+  ],
+  agua: [
+    ["{n}, só falta a aguinha 💧", "{l} e fecha o dia. Bora?"],
+    ["Bora de água, {n}? 💧", "{l} e tá tudo feito!"],
+  ],
+  tudo: [
+    ["{n}, falta tudo ainda! 😂", "Dia corrido? Me conta pelo menos o que você fez."],
+    ["Eita, {n}... nadinha hoje? 🙈", "Aposto que fez e esqueceu de marcar. Bora de check-in?"],
+    ["{n}, seu quadro tá em branco 👀", "Nem a água? Bora marcar o que rolou hoje."],
+  ],
+};
+const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export function montar(itens: Item[], nome: string, dia: string): [string, string] {
+  const faltas = itens.filter((i) => !i.feito), n = faltas.length, l = faltas.map((f) => f.curto.replace("copos", "copinhos").replace("copo ", "copinho "));
+  const lista = n > 5 ? `${l.slice(0, 4).join(", ")} e mais ${n - 4}` : n > 1 ? `${l.slice(0, -1).join(", ")} e ${l[n - 1]}` : l[0] ?? "";
+  // nada marcado no dia inteiro (nem um copo de agua)
+  const nada = n > 2 && n === itens.length && !itens.some((i) => i.copos);
+  const caso = nada ? "tudo" : n === 1 && faltas[0].tipo === "agua" ? "agua" : n === 1 ? "uma" : n <= 3 ? "pouco" : "geral";
+  // com 2 ou 3 faltando, reveza tambem com as frases gerais
+  const opcoes = caso === "pouco" ? [...FRASES.geral, ...FRASES.pouco] : FRASES[caso];
+  const [t, c] = opcoes[Math.floor(Date.parse(dia + "T12:00:00Z") / 864e5) % opcoes.length];
+  const por = (s: string) => s.replace("{n}", nome).replace("{l}", lista);
+  return [maiuscula(por(nome ? t : t.replace(/, \{n\}|\{n\}, /, ""))), maiuscula(por(c))];
 }
 
 async function rodar() {
   const { dia, hora } = agoraSP();
-  const { data } = await db.from("ritual_perfil").select("user_id, lembrete_hora").eq("lembrete_ativo", true).lte("lembrete_hora", hora).or(`lembrete_enviado.is.null,lembrete_enviado.neq.${dia}`);
+  const { data } = await db.from("ritual_perfil").select("user_id, como_chamar").eq("lembrete_ativo", true).lte("lembrete_hora", hora).or(`lembrete_enviado.is.null,lembrete_enviado.neq.${dia}`);
   let enviados = 0;
   for (const p of data ?? []) {
     // marca antes de mandar: se o relogio chamar duas vezes, nao repete o aviso
@@ -67,8 +102,7 @@ async function rodar() {
     if (!pego?.length) continue;
     const { data: itens, error } = await db.rpc("ritual_dia", { p_user: p.user_id, p_data: dia });
     if (error) { console.error("ritual_dia", error.message); continue; }
-    const faltas = (itens ?? []).filter((i: any) => !i.feito);
-    if (faltas.length) enviados += await mandar(p.user_id, "RotinaLab", frase(faltas));
+    if ((itens ?? []).some((i: Item) => !i.feito)) enviados += await mandar(p.user_id, ...montar(itens, p.como_chamar ?? "", dia));
   }
   return enviados;
 }
@@ -87,9 +121,12 @@ Deno.serve(async (req: Request) => {
     if (!data?.user) return json({ erro: "Nao autorizado" }, 401);
     if (corpo.acao === "chave") return json({ chave: (await chaves()).publicKey });
     if (corpo.acao === "teste") {
-      const { data: itens } = await db.rpc("ritual_dia", { p_user: data.user.id, p_data: agoraSP().dia });
-      const faltas = (itens ?? []).filter((i: any) => !i.feito);
-      return json({ enviados: await mandar(data.user.id, "RotinaLab · teste", faltas.length ? frase(faltas) : "Tudo feito hoje. É assim que o lembrete vai chegar.") });
+      const { dia } = agoraSP();
+      const { data: itens } = await db.rpc("ritual_dia", { p_user: data.user.id, p_data: dia });
+      const { data: perfil } = await db.from("ritual_perfil").select("como_chamar").eq("user_id", data.user.id).maybeSingle();
+      const falta = (itens ?? []).some((i: Item) => !i.feito);
+      const [titulo, texto] = falta ? montar(itens, perfil?.como_chamar ?? "", dia) : ["Tudo feito hoje! 🎉", "Teste do lembrete: quando faltar algo, ele chega assim."];
+      return json({ enviados: await mandar(data.user.id, titulo, texto) });
     }
     return json({ erro: "Acao desconhecida" }, 400);
   } catch (e) {
