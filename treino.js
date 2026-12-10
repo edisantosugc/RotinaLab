@@ -563,8 +563,19 @@
         t.vista = b.dataset.salvarTreino === "cardio" ? "cardio" : "dia";
         RL.avisar("Treino salvo ✓");
         desenhar();
+        if (b.dataset.salvarTreino !== "cardio") oferecerFigurinha("treino", s.treino_nome, Math.round(seg / 60));
       }
     });
+  }
+  // terminou: oferece a figurinha pro Story (só abre se ela quiser)
+  function oferecerFigurinha(tipo, nome, minutos){
+    if (!window.RL_Figurinhas) return;
+    RL.abrirFolha(`<h3>${tipo === "cardio" ? "Cardio" : "Treino"} salvo ✓</h3><p class="ajuda">Quer uma figurinha pro Story?</p>
+      <button type="button" class="btn" data-fig="sim">Criar figurinha</button><button type="button" class="link-sair" data-fig="nao">Agora não</button>`, (folha) => folha.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-fig]"); if (!b) return;
+      RL.fecharFolha();
+      if (b.dataset.fig === "sim") window.RL_Figurinhas.abrirPronta(tipo, nome, minutos);
+    }));
   }
   async function salvarTreino(s, seg){
     const detalhes = [];
@@ -632,7 +643,7 @@
       if (b.dataset.sairCardio != null){ fecharCheia(); telaAcesa(false); return; }
       if (b.dataset.salvarCardio != null){
         b.disabled = true;
-        if (await salvarCardio({ modalidade: m.modalidade, modelo: m.nome, duracao_min: min })){ fecharCheia(); telaAcesa(false); RL.avisar("Cardio salvo ✓"); desenhar(); }
+        if (await salvarCardio({ modalidade: m.modalidade, modelo: m.nome, duracao_min: min })){ fecharCheia(); telaAcesa(false); RL.avisar("Cardio salvo ✓"); desenhar(); oferecerFigurinha("cardio", m.nome, min); }
         else b.disabled = false;
       }
     });

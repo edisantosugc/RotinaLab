@@ -6,10 +6,10 @@
   "use strict";
   const APP = window.APP || {};
   const $ = (id) => document.getElementById(id);
-  const VERSAO_APP = "0.4 · Corpo";
+  const VERSAO_APP = "0.5 · Plano e figurinhas";
 
   // Tabelas do app (cada etapa acrescenta as suas) — usadas no "Exportar meus dados"
-  const TABELAS = ["ritual_perfil", "ritual_pesos", "ritual_produtos", "ritual_skincare_passos", "ritual_plano", "ritual_rotina_itens", "ritual_rotina_marcas", "ritual_agua", "ritual_programas", "ritual_treinos", "ritual_treino_sessoes", "ritual_cardios", "ritual_avaliacoes", "ritual_avaliacao_fotos"];
+  const TABELAS = ["ritual_perfil", "ritual_pesos", "ritual_produtos", "ritual_skincare_passos", "ritual_plano", "ritual_rotina_itens", "ritual_rotina_marcas", "ritual_agua", "ritual_programas", "ritual_treinos", "ritual_treino_sessoes", "ritual_cardios", "ritual_avaliacoes", "ritual_avaliacao_fotos", "ritual_figurinhas"];
 
   // Prévia local sem login (só no computador, nunca no endereço publicado)
   const ehLocal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -53,6 +53,20 @@
     if (v) v.remove();
     document.body.classList.remove("sem-rolagem");
   }
+  // no iPhone abre o menu (Salvar Imagem / Arquivos); no computador, baixa
+  async function entregar(arquivos){
+    const toque = matchMedia("(pointer: coarse)").matches;
+    if (toque && navigator.canShare && navigator.canShare({ files: arquivos })){
+      try { await navigator.share({ files: arquivos }); } catch (e) { if (e.name !== "AbortError") avisar("Ficou pronto. Toca no botão de novo pra salvar."); }
+      return;
+    }
+    for (const a of arquivos){
+      const l = document.createElement("a"), u = URL.createObjectURL(a);
+      l.href = u; l.download = a.name; document.body.appendChild(l); l.click(); l.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 4000);
+      await new Promise(r => setTimeout(r, 250));
+    }
+  }
   const estado = { usuario: null, perfil: null };
   async function carregarPerfil(){
     if (!db || !estado.usuario){ estado.perfil = null; return null; }
@@ -68,7 +82,7 @@
     estado.perfil = data;
     return true;
   }
-  window.RL = { APP, db, esc, avisar, diaISO, abrirFolha, fecharFolha, estado, carregarPerfil, salvarPerfil, modoPrevia,
+  window.RL = { APP, db, esc, avisar, diaISO, abrirFolha, fecharFolha, entregar, estado, carregarPerfil, salvarPerfil, modoPrevia,
     abrirAba: (a) => abrirAba(a), abrirApp: () => abrirApp() };
 
   function mostrar(tela){
@@ -104,6 +118,7 @@
     corpo: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     noite: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
     plano: '<path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.4 6.8 19.2l1-5.9L3.5 9.2l5.9-.8z"/>',
+    figurinha: '<path d="M20 12V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6zM20 12h-6a2 2 0 0 0-2 2v6M8.5 9v.5M14 9v.5"/>',
     comprar: '<path d="M6 6h15l-1.5 9h-12zM6 6L5 3H2"/>',
     atalho: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
     exportar: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
@@ -125,7 +140,8 @@
       <div class="c menu">
         ${itemMenu("corpo", "Corpo", "medidas, fotos e antes e depois", "corpo", true)}
         ${itemMenu("noite", "Noite", "sono, meditação, gratidão", "", false)}
-        ${itemMenu("plano", "Meu Plano 2027", "metas do ano e figurinhas", "", false)}
+        ${itemMenu("plano", "Meu Plano 2027", "metas do ano e mês a mês", "plano", true)}
+        ${itemMenu("figurinha", "Figurinhas", "prontas e as suas, pro Story", "figurinhas", true)}
         ${itemMenu("comprar", "Comprar", "produtos acabando", "", false)}
         ${itemMenu("atalho", "Atalho do iPhone", "passos, calorias e sono", "", false)}
         ${itemMenu("refazer", "Revisar o primeiro acesso", "mudar suas respostas (nada é apagado)", "refazer", true)}
@@ -177,12 +193,15 @@
     const b = e.target.closest("[data-acao]");
     if (!b) return;
     if (b.dataset.acao === "corpo" && window.RL_Corpo) window.RL_Corpo.render($("conteudo"));
+    if (b.dataset.acao === "plano" && window.RL_Plano) window.RL_Plano.render($("conteudo"));
+    if (b.dataset.acao === "figurinhas" && window.RL_Figurinhas) window.RL_Figurinhas.render($("conteudo"));
     if (b.dataset.acao === "exportar") exportarDados();
     if (b.dataset.acao === "refazer") abrirPrimeiroAcesso();
     if (b.dataset.acao === "sair"){
       if (!confirm("Sair da conta neste aparelho?")) return;
       if (db) await db.auth.signOut();
       if (window.RL_Corpo) window.RL_Corpo.limpar();
+      if (window.RL_Figurinhas) window.RL_Figurinhas.limpar();
       estado.usuario = null; estado.perfil = null;
       mostrar("telaLogin");
     }

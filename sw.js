@@ -1,8 +1,8 @@
 /* Service worker do RotinaLab: deixa o app abrir rápido e funcionar como app instalado.
    Páginas e código: busca sempre a versão nova na internet e só usa a cópia guardada
    quando estiver sem conexão. Os dados (Supabase) nunca ficam guardados aqui. */
-const VERSAO = "rotinalab-v8";
-const ARQUIVOS = ["./", "index.html", "style.css?v=9", "app.js?v=9", "primeiro-acesso.js?v=9", "hoje.js?v=9", "treino.js?v=9", "corpo.js?v=9", "config.js?v=9", "manifest.webmanifest", "icones/icone-192.png", "icones/apple-touch-icon.png"];
+const VERSAO = "rotinalab-v9";
+const ARQUIVOS = ["./", "index.html", "style.css?v=10", "app.js?v=10", "primeiro-acesso.js?v=10", "hoje.js?v=10", "treino.js?v=10", "corpo.js?v=10", "plano.js?v=10", "figurinhas-motor.js?v=10", "figurinhas.js?v=10", "config.js?v=10", "manifest.webmanifest", "icones/icone-192.png", "icones/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSAO).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));

@@ -119,20 +119,7 @@
       if (u) i.src = u; else i.alt = "não abriu";
     }));
   }
-  // no iPhone abre o menu (Salvar Imagem / Arquivos); no computador, baixa
-  async function entregar(arquivos){
-    const toque = matchMedia("(pointer: coarse)").matches;
-    if (toque && navigator.canShare && navigator.canShare({ files: arquivos })){
-      try { await navigator.share({ files: arquivos }); } catch (e) { if (e.name !== "AbortError") RL.avisar("Ficou pronto. Toca no botão de novo pra salvar."); }
-      return;
-    }
-    for (const a of arquivos){
-      const l = document.createElement("a"), u = URL.createObjectURL(a);
-      l.href = u; l.download = a.name; document.body.appendChild(l); l.click(); l.remove();
-      setTimeout(() => URL.revokeObjectURL(u), 4000);
-      await new Promise(r => setTimeout(r, 250));
-    }
-  }
+  const entregar = RL.entregar;
 
   /* ---------------- telas ---------------- */
   const cab = (pequeno, titulo, direita) => `<div class="cab com-pil"><div><small>${pequeno}</small><h2>${titulo}</h2></div>${direita || ""}</div>`;

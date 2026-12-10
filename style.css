@@ -282,3 +282,32 @@ button.d{ font: inherit; font-size: .8rem; color: var(--tinta); cursor: pointer;
 .ad b{ font-size: .88rem; }
 .graf{ width: 100%; display: block; } .graf text{ font-size: 12px; text-anchor: middle; fill: var(--tinta); } .graf .dt{ font-size: 10px; fill: var(--suave); }
 .op > .seta{ margin-left: auto; padding-left: 8px; font-size: 1.4rem; }
+
+/* ===================== Etapa 6: Plano do ano + figurinhas ===================== */
+.toast{ z-index: 30; }
+.pl-mes{ display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; height: 122px; margin-top: 10px; text-align: center; }
+.pl-mes b{ display: block; font-size: .68rem; font-weight: 600; min-height: 16px; } .pl-mes i{ display: block; background: var(--linha); border-radius: 5px 5px 0 0; } .pl-mes i.f{ background: var(--azul); }
+.pl-mes span{ font-size: .7rem; color: var(--suave); }
+.fg-temas{ display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px 12px; padding: 0 16px; scrollbar-width: none; } .fg-temas::-webkit-scrollbar{ display: none; }
+.fg-temas button, .fg-chs button:not(.fg-bola){ border: 1px solid var(--linha); background: #fff; border-radius: 999px; padding: 9px 14px; font-size: .88rem; white-space: nowrap; cursor: pointer; min-height: 40px; }
+.fg-temas .on, .fg-chs button.on:not(.fg-bola){ background: var(--tinta); color: #fff; border-color: var(--tinta); }
+.fg-gal{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.fg-gal button{ height: 140px; border: 0; border-radius: 16px; display: flex; align-items: center; justify-content: center; padding: 12px; cursor: pointer; overflow: hidden; }
+.fg-gal .criar{ background: #fff; border: 1px dashed #C6C0B8; font-weight: 600; font-size: .94rem; }
+.fg-foto{ background: radial-gradient(circle at 70% 20%, #8d7767, transparent 55%), linear-gradient(160deg, #4a4039, #1f1c1b); }
+.fg-claro{ background: linear-gradient(160deg, #f3ece3, #d9cfc3); }
+.fg-vazio{ background: repeating-conic-gradient(#d9d6d1 0 25%, #f4f2ef 0 50%) 0 0/20px 20px; }
+.fg-tela{ position: fixed; inset: 0; z-index: 16; background: var(--fundo); padding: calc(12px + var(--topo-seguro)) 16px calc(6px + var(--baixo-seguro)); }
+.fg-miolo{ max-width: 560px; height: 100%; margin: 0 auto; display: flex; flex-direction: column; }
+.fg-miolo .cab{ align-items: center; margin-bottom: 10px; }
+.fg-cena{ position: relative; height: 32vh; min-height: 170px; flex-shrink: 0; border-radius: 18px; } .fg-fig{ position: absolute; inset: 12px 46px; display: flex; align-items: center; justify-content: center; }
+.fg-fundos{ position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; } .fg-fundos button{ width: 38px; height: 38px; border-radius: 50%; border: 2px solid #fff; background-clip: padding-box !important; box-shadow: inset 0 0 0 4px transparent; transform: scale(.72); cursor: pointer; } .fg-fundos .on{ outline: 3px solid var(--tinta); }
+.fg-guias{ display: flex; background: var(--cinza); border-radius: 12px; padding: 3px; margin: 10px 0; flex-shrink: 0; } .fg-guias button{ flex: 1 1 auto; border: 0; background: none; padding: 10px 2px; border-radius: 9px; font-size: .78rem; color: var(--suave); cursor: pointer; } .fg-guias .on{ background: #fff; color: var(--tinta); font-weight: 600; }
+.fg-painel{ flex: 1; min-height: 0; overflow-y: auto; padding: 2px 2px 12px; -webkit-overflow-scrolling: touch; } .fg-painel h4{ font-size: .8rem; font-weight: 600; color: var(--suave); margin: 14px 0 8px; } .fg-painel h4:first-child{ margin-top: 2px; }
+.fg-chs, .fg-pals{ display: flex; flex-wrap: wrap; gap: 8px; } .fg-pals button{ border: 1px solid var(--linha); background: #fff; border-radius: 10px; padding: 9px 12px; font-size: .94rem; cursor: pointer; overflow-wrap: anywhere; } .fg-pals .on{ background: var(--tinta); color: #fff; border-color: var(--tinta); }
+.fg-bola, .fg-outra{ width: 40px; height: 40px; border-radius: 50%; border: 1px solid #C6C0B8; padding: 0; cursor: pointer; } .fg-bola.on{ box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--tinta); } .fg-outra{ overflow: hidden; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); } .fg-outra input{ opacity: 0; width: 100%; height: 100%; }
+.fg-nova{ display: flex; gap: 8px; } .fg-nova input{ flex: 1; min-width: 0; height: 48px; border: 1px solid var(--linha); border-radius: 14px; background: #fff; padding: 0 14px; font-size: 1rem; } .fg-nova button{ border: 0; border-radius: 14px; background: var(--tinta); color: #fff; font-weight: 600; padding: 0 18px; cursor: pointer; }
+.fg-est{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .fg-est button, .fg-simbs button, .fg-sem{ border: 1px solid var(--linha); background: #fff; border-radius: 14px; cursor: pointer; } .fg-est button{ padding: 8px 6px; font-size: .74rem; color: var(--suave); } .fg-est span{ display: flex; align-items: center; justify-content: center; height: 58px; margin-bottom: 4px; }
+.fg-simbs{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; } .fg-simbs button{ padding: 10px 2px; font-size: .7rem; } .fg-simbs canvas{ display: block; margin: 0 auto 5px; } .fg-sem{ width: 100%; padding: 12px; margin-bottom: 8px; font-size: .9rem; }
+.fg-est .on, .fg-simbs .on, .fg-sem.on{ border-color: var(--tinta); box-shadow: 0 0 0 1px var(--tinta); }
+.fg-guardar{ margin: 2px auto 0; flex-shrink: 0; }
