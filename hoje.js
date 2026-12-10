@@ -82,7 +82,8 @@
     return (h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite") + (nome ? `, ${esc(nome)}` : "");
   }
   function subtitulo(it){
-    if (it.detalhe) return esc(it.detalhe);
+    if (it.detalhe && it.tipo !== "banho") return esc(it.detalhe);
+    if (it.tipo === "banho" && s.cabelo) return "cabelo: " + esc(s.cabelo);
     if (it.tipo === "skincare_manha") return s.passos.manha ? `${s.passos.manha} passos` : "falta montar os passos";
     if (it.tipo === "skincare_noite") return s.passos.noite ? `${s.passos.noite} passos` : "falta montar os passos";
     return "";
@@ -265,6 +266,8 @@
       s.editando = false;
       await carregar();
       if (el === container && document.body.contains(el)) desenhar();
+      // o cabelo do dia chega depois, sem atrasar a tela
+      if (window.RL_Cuidados && RL.estado.usuario) window.RL_Cuidados.resumo().then(t => { s.cabelo = t; if (el === container && el.querySelector(".hoje-resumo")) desenhar(); }).catch(() => {});
     }
   };
 })();

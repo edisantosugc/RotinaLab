@@ -6,10 +6,10 @@
   "use strict";
   const APP = window.APP || {};
   const $ = (id) => document.getElementById(id);
-  const VERSAO_APP = "0.6 · Dieta";
+  const VERSAO_APP = "0.7 · Cuidados";
 
   // Tabelas do app (cada etapa acrescenta as suas) — usadas no "Exportar meus dados"
-  const TABELAS = ["ritual_perfil", "ritual_pesos", "ritual_produtos", "ritual_skincare_passos", "ritual_plano", "ritual_rotina_itens", "ritual_rotina_marcas", "ritual_agua", "ritual_programas", "ritual_treinos", "ritual_treino_sessoes", "ritual_cardios", "ritual_avaliacoes", "ritual_avaliacao_fotos", "ritual_figurinhas", "ritual_alimentos", "ritual_dieta_refeicoes", "ritual_dieta_registros", "ritual_compras"];
+  const TABELAS = ["ritual_perfil", "ritual_pesos", "ritual_produtos", "ritual_skincare_passos", "ritual_plano", "ritual_rotina_itens", "ritual_rotina_marcas", "ritual_agua", "ritual_programas", "ritual_treinos", "ritual_treino_sessoes", "ritual_cardios", "ritual_avaliacoes", "ritual_avaliacao_fotos", "ritual_figurinhas", "ritual_alimentos", "ritual_dieta_refeicoes", "ritual_dieta_registros", "ritual_compras", "ritual_cabelo_registros", "ritual_cabelo_estados", "ritual_skincare_marcas"];
 
   // Prévia local sem login (só no computador, nunca no endereço publicado)
   const ehLocal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -135,14 +135,14 @@
     hoje: (el) => { if (window.RL_Hoje) window.RL_Hoje.render(el); else el.innerHTML = emBreve("Hoje", "Etapa 3"); },
     treino: (el) => { if (window.RL_Treino) window.RL_Treino.render(el); else el.innerHTML = emBreve("Treino", "Etapa 4"); },
     dieta: (el) => { if (window.RL_Dieta) window.RL_Dieta.render(el); else el.innerHTML = emBreve("Dieta", "Etapa 7"); },
-    cuidados: (el) => { el.innerHTML = `<div class="cab"><small>cabelo e skincare</small><h2>Cuidados</h2></div>${emBreve("Cronograma capilar e skincare", "Etapa 8")}`; },
+    cuidados: (el) => { if (window.RL_Cuidados) window.RL_Cuidados.render(el); else el.innerHTML = emBreve("Cuidados", "Etapa 8"); },
     mais: (el) => { el.innerHTML = `<div class="cab"><small>${esc(APP.nome || "RotinaLab")}</small><h2>Mais</h2></div>
       <div class="c menu">
         ${itemMenu("corpo", "Corpo", "medidas, fotos e antes e depois", "corpo", true)}
         ${itemMenu("noite", "Noite", "sono, meditação, gratidão", "", false)}
         ${itemMenu("plano", "Meu Plano 2027", "metas do ano e mês a mês", "plano", true)}
         ${itemMenu("figurinha", "Figurinhas", "prontas e as suas, pro Story", "figurinhas", true)}
-        ${itemMenu("comprar", "Comprar", "produtos acabando", "", false)}
+        ${itemMenu("comprar", "Comprar", "mercado e produtos acabando", "comprar", true)}
         ${itemMenu("atalho", "Atalho do iPhone", "passos, calorias e sono", "", false)}
         ${itemMenu("refazer", "Revisar o primeiro acesso", "mudar suas respostas (nada é apagado)", "refazer", true)}
         ${itemMenu("exportar", "Exportar meus dados", "cópia de segurança em JSON (sem as fotos)", "exportar", true)}
@@ -195,6 +195,7 @@
     if (b.dataset.acao === "corpo" && window.RL_Corpo) window.RL_Corpo.render($("conteudo"));
     if (b.dataset.acao === "plano" && window.RL_Plano) window.RL_Plano.render($("conteudo"));
     if (b.dataset.acao === "figurinhas" && window.RL_Figurinhas) window.RL_Figurinhas.render($("conteudo"));
+    if (b.dataset.acao === "comprar" && window.RL_Dieta) window.RL_Dieta.compras();
     if (b.dataset.acao === "exportar") exportarDados();
     if (b.dataset.acao === "refazer") abrirPrimeiroAcesso();
     if (b.dataset.acao === "sair"){
@@ -203,6 +204,7 @@
       if (window.RL_Corpo) window.RL_Corpo.limpar();
       if (window.RL_Figurinhas) window.RL_Figurinhas.limpar();
       if (window.RL_Dieta) window.RL_Dieta.limpar();
+      if (window.RL_Cuidados) window.RL_Cuidados.limpar();
       estado.usuario = null; estado.perfil = null;
       mostrar("telaLogin");
     }

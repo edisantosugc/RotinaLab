@@ -14,7 +14,7 @@
   const CHAVE_TROCAS = "rl-dieta-trocas";
 
   let el = null, vez = 0, tela = null;
-  const s = { dia: null, refs: [], regs: [], meus: [], peso: null, compras: [], vista: "dia", abertas: {}, escolhas: {} };
+  const s = { dia: null, refs: [], regs: [], meus: [], peso: null, compras: [], acabando: [], vista: "dia", abertas: {}, escolhas: {} };
   const db = () => (RL.estado.usuario ? RL.db : null);
   const uid = () => RL.estado.usuario.id;
   const perfil = () => RL.estado.perfil || {};
@@ -439,11 +439,12 @@
   }
   async function abrirCompras(){
     const b = db();
-    if (b){ const { data, error } = await b.from("ritual_compras").select("*").eq("user_id", uid()).order("created_at"); if (error) return falhou(error); s.compras = data || []; }
+    if (b){ const { data, error } = await b.from("ritual_compras").select("*").eq("user_id", uid()).order("created_at"); if (error) return falhou(error); s.compras = data || [];
+      const pr = await b.from("ritual_produtos").select("id, nome, marca").eq("user_id", uid()).eq("acabando", true); s.acabando = pr.data || []; }
     const feito = (k) => { const x = s.compras.find(c => c.chave === k); return !!(x && x.feito); };
     const pintar = () => {
       const naLista = (k) => quandoDe(k) === lista, meus = s.compras.filter(c => c.chave.startsWith("meu:") && naLista(c.chave)), li = (k, n, q, meu, marca) => `<div class="dt-compra"><button type="button" data-pega="${esc(k)}"><span class="dt-cq ${feito(k) ? "ok" : ""}"></span><span class="txt ${feito(k) ? "pego" : ""}">${esc(n)}<span class="sub">${esc(q || "")}${marcaDe(k) ? `${q ? " · " : ""}<b>${esc(marcaDe(k).marca || "")}</b>` : ""}</span></span></button><button type="button" class="pil" data-item="${esc(k)}" aria-label="Opções de ${esc(n)}">⋯</button>${meu ? `<button type="button" class="dt-tira" data-sai="${esc(k)}" aria-label="Tirar ${esc(n)}">✕</button>` : ""}</div>`;
-      return `${topo(`pelo seu plano · ${lista === "mes" ? "30" : "7"} dias`, "Compras")}<div class="seg seg2"><button type="button" class="${lista === "mes" ? "on" : ""}" data-lista="mes">Do mês</button><button type="button" class="${lista === "semana" ? "on" : ""}" data-lista="semana">Da semana</button></div><div class="c dt-ref mt12">${itensCompra().filter(i => naLista(i.chave)).map(i => li(i.chave, i.nome, i.qtd, false, i.marca)).join("") || (meus.length ? "" : `<p class="vazio">Nada nesta lista.</p>`)}${meus.map(c => li(c.chave, c.nome, "", true)).join("")}</div>
+      return `${topo(`pelo seu plano · ${lista === "mes" ? "30" : "7"} dias`, "Compras")}<div class="seg seg2"><button type="button" class="${lista === "mes" ? "on" : ""}" data-lista="mes">Do mês</button><button type="button" class="${lista === "semana" ? "on" : ""}" data-lista="semana">Da semana</button></div><div class="c dt-ref mt12">${itensCompra().filter(i => naLista(i.chave)).map(i => li(i.chave, i.nome, i.qtd, false, i.marca)).join("") || (meus.length || (lista === "mes" && s.acabando.length) ? "" : `<p class="vazio">Nada nesta lista.</p>`)}${lista === "mes" ? s.acabando.map(p => `<div class="dt-compra"><button type="button" data-repos="${p.id}"><span class="dt-cq"></span><span class="txt">${esc(p.nome)}<span class="sub">${esc(p.marca || "")}${p.marca ? " · " : ""}acabando</span></span></button></div>`).join("") : ""}${meus.map(c => li(c.chave, c.nome, "", true)).join("")}</div>
         ${refsDaFase().some(r => (r.opcoes || []).length > 1) ? `<button type="button" class="btn cont" data-dias>Quantos dias de cada opção</button>` : ""}
         <div class="add-linha"><input type="text" id="cmNovo" maxlength="60" placeholder="Adicionar item"><button type="button" class="btn mini" data-mais-item aria-label="Adicionar">+</button></div>
         ${s.compras.some(c => c.feito && naLista(c.chave)) ? `<button type="button" class="link-sair" data-limpa>Desmarcar tudo desta lista</button>` : ""}<p class="nota">O peso cru é aproximado. No ⋯ dá pra mudar de lista e comparar marcas.</p>`;
@@ -459,6 +460,7 @@
       if (d.pega){ const x = s.compras.find(c => c.chave === d.pega), i = itensCompra().find(y => y.chave === d.pega); return gravar(d.pega, (x && x.nome) || (i && i.nome) || null, !feito(d.pega)); }
       if (d.dias != null) return folhaDias(des);
       if (d.lista){ lista = d.lista; return des(); }
+      if (d.repos){ if (b){ const { error } = await b.from("ritual_produtos").update({ acabando: false }).eq("id", d.repos); if (error) return falhou(error); } s.acabando = s.acabando.filter(p => p.id !== d.repos); RL.avisar("Reposto ✓"); return des(); }
       if (d.item) return folhaItem(d.item, des, gravar);
       if (d.maisItem != null){ const n = t.querySelector("#cmNovo").value.trim(); if (!n) return; const k = "meu:" + Date.now(); await gravar(k, n, false); if (lista === "semana") await gravar("quando:" + k, "semana", false); return; }
       if (d.sai){ if (b){ const { error } = await b.from("ritual_compras").delete().eq("user_id", uid()).eq("chave", d.sai); if (error) return falhou(error); } s.compras = s.compras.filter(c => c.chave !== d.sai); return des(); }
@@ -545,6 +547,7 @@
       s.desmarca = completo();
       desenhar();
     },
-    limpar(){ vez++; fecharCheia(); Object.assign(s, { refs: [], regs: [], meus: [], peso: null, compras: [], abertas: {}, escolhas: {} }); localStorage.removeItem(CHAVE_TROCAS); }
+    async compras(){ s.dia = RL.diaISO(); if (await carregar()) abrirCompras(); else RL.avisar("Não consegui abrir agora."); },
+    limpar(){ vez++; fecharCheia(); Object.assign(s, { acabando: [], refs: [], regs: [], meus: [], peso: null, compras: [], abertas: {}, escolhas: {} }); localStorage.removeItem(CHAVE_TROCAS); }
   };
 })();
