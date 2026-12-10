@@ -6,7 +6,7 @@
   "use strict";
   const APP = window.APP || {};
   const $ = (id) => document.getElementById(id);
-  const VERSAO_APP = "0.7 · Cuidados";
+  const VERSAO_APP = "0.8 · Lembrete";
 
   // Tabelas do app (cada etapa acrescenta as suas) — usadas no "Exportar meus dados"
   const TABELAS = ["ritual_perfil", "ritual_pesos", "ritual_produtos", "ritual_skincare_passos", "ritual_plano", "ritual_rotina_itens", "ritual_rotina_marcas", "ritual_agua", "ritual_programas", "ritual_treinos", "ritual_treino_sessoes", "ritual_cardios", "ritual_avaliacoes", "ritual_avaliacao_fotos", "ritual_figurinhas", "ritual_alimentos", "ritual_dieta_refeicoes", "ritual_dieta_registros", "ritual_compras", "ritual_cabelo_registros", "ritual_cabelo_estados", "ritual_skincare_marcas"];
@@ -119,6 +119,7 @@
     noite: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
     plano: '<path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.4 6.8 19.2l1-5.9L3.5 9.2l5.9-.8z"/>',
     figurinha: '<path d="M20 12V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6zM20 12h-6a2 2 0 0 0-2 2v6M8.5 9v.5M14 9v.5"/>',
+    lembrete: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7zM10 20a2 2 0 0 0 4 0"/>',
     comprar: '<path d="M6 6h15l-1.5 9h-12zM6 6L5 3H2"/>',
     atalho: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
     exportar: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
@@ -144,6 +145,7 @@
         ${itemMenu("figurinha", "Figurinhas", "prontas e as suas, pro Story", "figurinhas", true)}
         ${itemMenu("comprar", "Comprar", "mercado e produtos acabando", "comprar", true)}
         ${itemMenu("atalho", "Atalho do iPhone", "passos, calorias e sono", "", false)}
+        ${itemMenu("lembrete", "Lembrete do dia", "aviso no celular se faltar algo", "lembrete", true)}
         ${itemMenu("refazer", "Revisar o primeiro acesso", "mudar suas respostas (nada é apagado)", "refazer", true)}
         ${itemMenu("exportar", "Exportar meus dados", "cópia de segurança em JSON (sem as fotos)", "exportar", true)}
       </div>
@@ -196,6 +198,7 @@
     if (b.dataset.acao === "plano" && window.RL_Plano) window.RL_Plano.render($("conteudo"));
     if (b.dataset.acao === "figurinhas" && window.RL_Figurinhas) window.RL_Figurinhas.render($("conteudo"));
     if (b.dataset.acao === "comprar" && window.RL_Dieta) window.RL_Dieta.compras();
+    if (b.dataset.acao === "lembrete" && window.RL_Lembrete) window.RL_Lembrete.abrirConfig();
     if (b.dataset.acao === "exportar") exportarDados();
     if (b.dataset.acao === "refazer") abrirPrimeiroAcesso();
     if (b.dataset.acao === "sair"){
@@ -205,6 +208,7 @@
       if (window.RL_Figurinhas) window.RL_Figurinhas.limpar();
       if (window.RL_Dieta) window.RL_Dieta.limpar();
       if (window.RL_Cuidados) window.RL_Cuidados.limpar();
+      if (window.RL_Lembrete) window.RL_Lembrete.limpar();
       estado.usuario = null; estado.perfil = null;
       mostrar("telaLogin");
     }
@@ -214,6 +218,9 @@
   function abrirApp(){
     mostrar("telaApp");
     abrirAba((location.hash || "#hoje").slice(1));
+    // veio pelo toque no lembrete: abre "Fechar o dia" uma vez
+    const q = new URLSearchParams(location.search);
+    if (q.get("dia") === "1" && window.RL_Lembrete){ history.replaceState(null, "", location.pathname + location.hash); window.RL_Lembrete.abrirDia(); }
   }
   function abrirPrimeiroAcesso(){
     if (!window.RL_PrimeiroAcesso){ abrirApp(); return; }
@@ -244,5 +251,8 @@
   // espera os arquivos das abas carregarem antes de começar
   window.addEventListener("load", iniciar);
 
-  if ("serviceWorker" in navigator && !ehLocal) navigator.serviceWorker.register("sw.js").catch(() => {});
+  if ("serviceWorker" in navigator && !ehLocal){
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+    navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.abrir === "dia" && estado.usuario && window.RL_Lembrete) window.RL_Lembrete.abrirDia(); });
+  }
 })();

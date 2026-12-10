@@ -1,8 +1,8 @@
 /* Service worker do RotinaLab: deixa o app abrir rápido e funcionar como app instalado.
    Páginas e código: busca sempre a versão nova na internet e só usa a cópia guardada
    quando estiver sem conexão. Os dados (Supabase) nunca ficam guardados aqui. */
-const VERSAO = "rotinalab-v17";
-const ARQUIVOS = ["./", "index.html", "style.css?v=18", "app.js?v=18", "primeiro-acesso.js?v=18", "hoje.js?v=18", "treino.js?v=18", "corpo.js?v=18", "plano.js?v=18", "figurinhas-motor.js?v=18", "figurinhas.js?v=18", "alimentos.js?v=18", "dieta.js?v=18", "cuidados.js?v=18", "config.js?v=18", "manifest.webmanifest", "icones/icone-192.png", "icones/apple-touch-icon.png"];
+const VERSAO = "rotinalab-v18";
+const ARQUIVOS = ["./", "index.html", "style.css?v=19", "app.js?v=19", "primeiro-acesso.js?v=19", "hoje.js?v=19", "treino.js?v=19", "corpo.js?v=19", "plano.js?v=19", "figurinhas-motor.js?v=19", "figurinhas.js?v=19", "alimentos.js?v=19", "dieta.js?v=19", "cuidados.js?v=19", "lembrete.js?v=19", "config.js?v=19", "manifest.webmanifest", "icones/icone-192.png", "icones/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSAO).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
@@ -17,4 +17,19 @@ self.addEventListener("fetch", (e) => {
     fetch(e.request).then(r => { const copia = r.clone(); caches.open(VERSAO).then(c => c.put(e.request, copia)); return r; })
       .catch(() => caches.match(e.request).then(r => r || caches.match("./")))
   );
+});
+
+// Lembrete diário: mostra o aviso e, no toque, abre "Fechar o dia"
+self.addEventListener("push", (e) => {
+  let d = {}; try { d = e.data.json(); } catch (x) {}
+  e.waitUntil(self.registration.showNotification(d.titulo || "RotinaLab", { body: d.corpo || "Vamos fechar o dia?", icon: "icones/icone-192.png", badge: "icones/icone-192.png", tag: "lembrete", data: { url: d.url || "./" } }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = new URL(e.notification.data.url, self.registration.scope).href;
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((l) => {
+    const c = l.find(x => x.url.startsWith(self.registration.scope));
+    if (c){ c.postMessage({ abrir: "dia" }); return c.focus(); }
+    return clients.openWindow(url);
+  }));
 });

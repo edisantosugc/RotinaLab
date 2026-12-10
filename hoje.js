@@ -130,7 +130,8 @@
       ${plano}
       ${s.editando ? `<p class="ajuda">Use ↑ ↓ pra reordenar e ✎ pra mudar nome, horário, dias ou apagar. Itens que não são de hoje aparecem mais claros.</p>` : ""}
       ${secoes || `<div class="c em-breve"><b>Sua rotina está vazia</b>Adicione o primeiro item.</div>`}
-      <button type="button" class="btn cont" data-novo>+ Adicionar item à rotina</button>
+      ${s.editando ? "" : `<button type="button" class="btn" data-fechar-dia>Fechar o dia</button>`}
+      <button type="button" class="btn cont mt8" data-novo>+ Adicionar item à rotina</button>
       <button type="button" class="link-sair" data-editar-rotina>${s.editando ? "Concluir edição" : "Editar rotina"}</button>`;
   }
   const resumoDias = (dias) => {
@@ -254,6 +255,7 @@
     if (d.agua) return mudarAgua(Number(d.agua));
     if (d.mover) return mover(d.mover, Number(d.d));
     if (d.editar) return abrirFormulario(s.itens.find(i => i.id === d.editar));
+    if (d.fecharDia != null) return window.RL_Lembrete && window.RL_Lembrete.abrirDia();
     if (d.novo != null) return abrirFormulario(null);
     if (d.editarRotina != null){ s.editando = !s.editando; desenhar(); }
   }
