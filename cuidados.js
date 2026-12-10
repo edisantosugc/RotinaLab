@@ -258,6 +258,7 @@
       const r = regDe(hoje()); if (r) return TIPOS[r.tipo].nome.toLowerCase() + (r.tipo === "nao_lavei" ? "" : " ✓");
       return principal(hoje()) ? "hoje: " + TIPOS[daVez().tipo].nome.toLowerCase() : "lavagem comum, se quiser";
     },
+    abrirPele(periodo){ s.vista = "pele"; s.periodo = periodo; RL.abrirAba("cuidados"); },
     limpar(){ vez++; fecharCheia(); Object.assign(s, { regs: [], prods: [], passos: [], marcas: new Set(), sinais: [], periodo: null, abertas: {} }); }
   };
 })();

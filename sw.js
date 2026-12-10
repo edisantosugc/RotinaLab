@@ -1,8 +1,8 @@
 /* Service worker do RotinaLab: deixa o app abrir rápido e funcionar como app instalado.
    Páginas e código: busca sempre a versão nova na internet e só usa a cópia guardada
    quando estiver sem conexão. Os dados (Supabase) nunca ficam guardados aqui. */
-const VERSAO = "rotinalab-v21";
-const ARQUIVOS = ["./", "index.html", "style.css?v=22", "app.js?v=22", "primeiro-acesso.js?v=22", "hoje.js?v=22", "treino.js?v=22", "corpo.js?v=22", "plano.js?v=22", "figurinhas-motor.js?v=22", "figurinhas.js?v=22", "alimentos.js?v=22", "dieta.js?v=22", "cuidados.js?v=22", "lembrete.js?v=22", "planilha-leitor.js?v=22", "planilha.js?v=22", "config.js?v=22", "manifest.webmanifest", "icones/icone-192.png", "icones/apple-touch-icon.png"];
+const VERSAO = "rotinalab-v22";
+const ARQUIVOS = ["./", "index.html", "style.css?v=23", "app.js?v=23", "primeiro-acesso.js?v=23", "hoje.js?v=23", "treino.js?v=23", "corpo.js?v=23", "plano.js?v=23", "figurinhas-motor.js?v=23", "figurinhas.js?v=23", "alimentos.js?v=23", "dieta.js?v=23", "cuidados.js?v=23", "lembrete.js?v=23", "planilha-leitor.js?v=23", "planilha.js?v=23", "noite.js?v=23", "config.js?v=23", "manifest.webmanifest", "icones/icone-192.png", "icones/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSAO).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
@@ -22,14 +22,14 @@ self.addEventListener("fetch", (e) => {
 // Lembrete diário: mostra o aviso e, no toque, abre "Fechar o dia"
 self.addEventListener("push", (e) => {
   let d = {}; try { d = e.data.json(); } catch (x) {}
-  e.waitUntil(self.registration.showNotification(d.titulo || "RotinaLab", { body: d.corpo || "Vamos fechar o dia?", icon: "icones/icone-192.png", badge: "icones/icone-192.png", tag: "lembrete", data: { url: d.url || "./" } }));
+  e.waitUntil(self.registration.showNotification(d.titulo || "RotinaLab", { body: d.corpo || "Vamos fechar o dia?", icon: "icones/icone-192.png", badge: "icones/icone-192.png", tag: (d.url || "").includes("noite") ? "noite" : "lembrete", data: { url: d.url || "./" } }));
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const url = new URL(e.notification.data.url, self.registration.scope).href;
   e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((l) => {
     const c = l.find(x => x.url.startsWith(self.registration.scope));
-    if (c){ c.postMessage({ abrir: "dia" }); return c.focus(); }
+    if (c){ c.postMessage({ abrir: url.includes("noite=1") ? "noite" : "dia" }); return c.focus(); }
     return clients.openWindow(url);
   }));
 });

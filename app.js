@@ -6,10 +6,10 @@
   "use strict";
   const APP = window.APP || {};
   const $ = (id) => document.getElementById(id);
-  const VERSAO_APP = "0.9 · Planilha em PDF";
+  const VERSAO_APP = "1.0 · Noite";
 
   // Tabelas do app (cada etapa acrescenta as suas) — usadas no "Exportar meus dados"
-  const TABELAS = ["ritual_perfil", "ritual_pesos", "ritual_produtos", "ritual_skincare_passos", "ritual_plano", "ritual_rotina_itens", "ritual_rotina_marcas", "ritual_agua", "ritual_programas", "ritual_treinos", "ritual_treino_sessoes", "ritual_cardios", "ritual_avaliacoes", "ritual_avaliacao_fotos", "ritual_figurinhas", "ritual_alimentos", "ritual_dieta_refeicoes", "ritual_dieta_registros", "ritual_compras", "ritual_cabelo_registros", "ritual_cabelo_estados", "ritual_skincare_marcas"];
+  const TABELAS = ["ritual_perfil", "ritual_pesos", "ritual_produtos", "ritual_skincare_passos", "ritual_plano", "ritual_rotina_itens", "ritual_rotina_marcas", "ritual_agua", "ritual_programas", "ritual_treinos", "ritual_treino_sessoes", "ritual_cardios", "ritual_avaliacoes", "ritual_avaliacao_fotos", "ritual_figurinhas", "ritual_alimentos", "ritual_dieta_refeicoes", "ritual_dieta_registros", "ritual_compras", "ritual_cabelo_registros", "ritual_cabelo_estados", "ritual_skincare_marcas", "ritual_noites"];
 
   // Prévia local sem login (só no computador, nunca no endereço publicado)
   const ehLocal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -140,7 +140,7 @@
     mais: (el) => { el.innerHTML = `<div class="cab"><small>${esc(APP.nome || "RotinaLab")}</small><h2>Mais</h2></div>
       <div class="c menu">
         ${itemMenu("corpo", "Corpo", "medidas, fotos e antes e depois", "corpo", true)}
-        ${itemMenu("noite", "Noite", "sono, meditação, gratidão", "", false)}
+        ${itemMenu("noite", "Noite", "sono, respirar e gratidão", "noite", true)}
         ${itemMenu("plano", "Meu Plano 2027", "metas do ano e mês a mês", "plano", true)}
         ${itemMenu("figurinha", "Figurinhas", "prontas e as suas, pro Story", "figurinhas", true)}
         ${itemMenu("comprar", "Comprar", "mercado e produtos acabando", "comprar", true)}
@@ -199,6 +199,7 @@
     if (b.dataset.acao === "figurinhas" && window.RL_Figurinhas) window.RL_Figurinhas.render($("conteudo"));
     if (b.dataset.acao === "comprar" && window.RL_Dieta) window.RL_Dieta.compras();
     if (b.dataset.acao === "lembrete" && window.RL_Lembrete) window.RL_Lembrete.abrirConfig();
+    if (b.dataset.acao === "noite" && window.RL_Noite) window.RL_Noite.render($("conteudo"));
     if (b.dataset.acao === "exportar") exportarDados();
     if (b.dataset.acao === "refazer") abrirPrimeiroAcesso();
     if (b.dataset.acao === "sair"){
@@ -210,18 +211,25 @@
       if (window.RL_Cuidados) window.RL_Cuidados.limpar();
       if (window.RL_Lembrete) window.RL_Lembrete.limpar();
       if (window.RL_Planilha) window.RL_Planilha.limpar();
+      if (window.RL_Noite) window.RL_Noite.limpar();
       estado.usuario = null; estado.perfil = null;
       mostrar("telaLogin");
     }
   });
 
   /* ---------------- início ---------------- */
+  // toque num aviso do celular: abre a tela certa
+  function abrirAviso(q){
+    if (q === "dia" && window.RL_Lembrete) window.RL_Lembrete.abrirDia();
+    if (q === "noite" && window.RL_Noite){ abrirAba("mais"); window.RL_Noite.render($("conteudo")); }
+  }
   function abrirApp(){
     mostrar("telaApp");
     abrirAba((location.hash || "#hoje").slice(1));
     // veio pelo toque no lembrete: abre "Fechar o dia" uma vez
     const q = new URLSearchParams(location.search);
-    if (q.get("dia") === "1" && window.RL_Lembrete){ history.replaceState(null, "", location.pathname + location.hash); window.RL_Lembrete.abrirDia(); }
+    const aviso = q.get("dia") === "1" ? "dia" : q.get("noite") === "1" ? "noite" : "";
+    if (aviso){ history.replaceState(null, "", location.pathname + location.hash); abrirAviso(aviso); }
   }
   function abrirPrimeiroAcesso(){
     if (!window.RL_PrimeiroAcesso){ abrirApp(); return; }
@@ -254,6 +262,6 @@
 
   if ("serviceWorker" in navigator && !ehLocal){
     navigator.serviceWorker.register("sw.js").catch(() => {});
-    navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.abrir === "dia" && estado.usuario && window.RL_Lembrete) window.RL_Lembrete.abrirDia(); });
+    navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.abrir && estado.usuario) abrirAviso(e.data.abrir); });
   }
 })();

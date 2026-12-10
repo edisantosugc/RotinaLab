@@ -92,5 +92,5 @@
     t.addEventListener("change", async (e) => { if (e.target.id === "lbHora" && e.target.value && await salvar({ lembrete_hora: e.target.value })) RL.avisar(`Lembrete às ${e.target.value} ✓`); });
   }
 
-  window.RL_Lembrete = { abrirDia, abrirConfig, limpar(){ itens = []; fechar(); } };
+  window.RL_Lembrete = { inscrever, abrirDia, abrirConfig, limpar(){ itens = []; fechar(); } };
 })();

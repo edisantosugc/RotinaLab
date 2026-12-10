@@ -132,6 +132,7 @@
     el.innerHTML = `
       <div class="cab"><small>${data}</small><h2>${saudacao()}</h2></div>
       <div class="hoje-resumo"><span class="pilula">${feitos} de ${total} feitos</span>${seq >= 2 ? `<span class="seq">${seq} dias seguidos</span>` : ""}</div>
+      ${s.faltaSono ? `<button type="button" class="op" data-dormiu><span><b>Como você dormiu?</b><span class="s">conta em 10 segundos</span></span><span class="seta">›</span></button>` : ""}
       ${plano}
       ${s.editando ? `<p class="ajuda">Use ↑ ↓ pra reordenar e ✎ pra mudar nome, horário, dias ou apagar. Itens que não são de hoje aparecem mais claros.</p>` : ""}
       ${secoes || `<div class="c em-breve"><b>Sua rotina está vazia</b>Adicione o primeiro item.</div>`}
@@ -260,6 +261,7 @@
     if (d.agua) return mudarAgua(Number(d.agua));
     if (d.mover) return mover(d.mover, Number(d.d));
     if (d.editar) return abrirFormulario(s.itens.find(i => i.id === d.editar));
+    if (d.dormiu != null) return window.RL_Noite.abrirManha(s.faltaSono);
     if (d.fecharDia != null) return window.RL_Lembrete && window.RL_Lembrete.abrirDia();
     if (d.novo != null) return abrirFormulario(null);
     if (d.editarRotina != null){ s.editando = !s.editando; desenhar(); }
@@ -273,6 +275,7 @@
       s.editando = false;
       await carregar();
       if (el === container && document.body.contains(el)) desenhar();
+      if (window.RL_Noite) window.RL_Noite.faltaOntem().then(d => { s.faltaSono = d; if (d && el === container && el.querySelector(".hoje-resumo")) desenhar(); }).catch(() => {});
       // o cabelo do dia chega depois, sem atrasar a tela
       if (window.RL_Cuidados && RL.estado.usuario) window.RL_Cuidados.resumo().then(t => { s.cabelo = t; if (el === container && el.querySelector(".hoje-resumo")) desenhar(); }).catch(() => {});
     }

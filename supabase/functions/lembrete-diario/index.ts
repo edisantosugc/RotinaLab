@@ -30,14 +30,14 @@ async function chaves() {
   if (!texto) throw new Error("sem chaves");
   return JSON.parse(texto) as { publicKey: string; privateKey: string };
 }
-async function mandar(userId: string, titulo: string, corpo: string) {
+async function mandar(userId: string, titulo: string, corpo: string, url = "./?dia=1#hoje") {
   const k = await chaves();
   webpush.setVapidDetails(SITE, k.publicKey, k.privateKey);
   const { data } = await db.from("ritual_push").select("*").eq("user_id", userId);
   let enviados = 0;
   for (const a of data ?? []) {
     try {
-      await webpush.sendNotification({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } }, Buffer.from(JSON.stringify({ titulo, corpo, url: "./?dia=1#hoje" }), "utf8"), { TTL: 3 * 3600 });
+      await webpush.sendNotification({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } }, Buffer.from(JSON.stringify({ titulo, corpo, url }), "utf8"), { TTL: 3 * 3600 });
       enviados++;
     } catch (e: any) {
       // aparelho que cancelou: tira da lista
@@ -104,6 +104,10 @@ async function rodar() {
     if (error) { console.error("ritual_dia", error.message); continue; }
     if ((itens ?? []).some((i: Item) => !i.feito)) enviados += await mandar(p.user_id, ...montar(itens, p.como_chamar ?? "", dia));
   }
+  // outros avisos (ex.: desacelerar): o banco diz pra quem, o texto e a tela que abre
+  const { data: avisos, error: erroAvisos } = await db.rpc("ritual_pegar_avisos");
+  if (erroAvisos) console.error("ritual_pegar_avisos", erroAvisos.message);
+  for (const a of avisos ?? []) enviados += await mandar(a.user_id, a.titulo, a.corpo, a.url);
   return enviados;
 }
 
