@@ -127,13 +127,13 @@ function escrever(x, o, m, cx, y, esq, ct, cores){
   m.ls.forEach(l => {
     x.font = l.fonte; x.textAlign = esq ? "left" : "center"; x.textBaseline = "middle"; x.lineJoin = "round";
     if (l.linha) cx = esq ? eixo + m.antes + l.off : eixo - l.linha / 2 + l.off + l.w / 2;
-    const c = l.d ? cd : cf, my = y + l.h / 2, ini = esq ? cx : cx - l.w / 2;
-    if (l.d && jeito === "tarja"){
+    const c = cf, my = y + l.h / 2, ini = esq ? cx : cx - l.w / 2;
+    if (l.d && jeito === "tarja" && !cores){ // dentro do balão a tarja sumiria: fica só a palavra
       const p = l.tam * .34, a = l.tam * 1.3, meio = esq ? cx + p + l.w / 2 : cx;
       x.save(); x.translate(meio, my); x.rotate(-.025);
       const q = () => { x.beginPath(); x.roundRect(-l.w / 2 - p, -a / 2, l.w + p * 2, a, a * .2); };
       if (ct){ x.strokeStyle = ct; x.lineWidth = 14; q(); x.stroke(); }
-      x.fillStyle = cd; q(); x.fill(); x.textAlign = "center"; x.fillStyle = oposta(cd); x.fillText(l.t, 0, l.tam * .04); x.restore();
+      x.fillStyle = cd; q(); x.fill(); x.textAlign = "center"; x.fillStyle = cf; x.fillText(l.t, 0, l.tam * .04); x.restore();
     } else if (l.d && jeito === "vazada"){
       if (ct){ x.lineWidth = 26; x.strokeStyle = ct; x.strokeText(l.t, cx, my); }
       x.lineWidth = Math.max(5, l.tam * .035); x.strokeStyle = c; x.strokeText(l.t, cx, my);
@@ -146,7 +146,7 @@ function escrever(x, o, m, cx, y, esq, ct, cores){
       if (ct){ x.lineWidth = 24; x.strokeStyle = ct; x.strokeText(l.t, cx, my); }
       x.fillStyle = c; x.fillText(l.t, cx, my);
     }
-    const folga = l.d && jeito === "tarja" ? l.tam * .34 : 0;
+    const folga = l.d && jeito === "tarja" && !cores ? l.tam * .34 : 0;
     alvos.push({ l, x: ini - folga, y: my, w: l.w + folga * 2 }); if (!l.mesma) y += l.h;
   });
   const des = alvos.filter(a => a.l.d), alvo = des[des.length - 1] || alvos[alvos.length - 1], e0 = tamEnf(o, m.t, ""), g = Math.max(6, m.t * .06);
@@ -199,14 +199,16 @@ function figurinha(o, corte){
     if (o.simb) simbolo(x, o.simb, C - 170, 630, 340, o.cor, ct); else carimbo(x, CORACAO, C - 130, 670, 260, o.cor2, ct);
     peq(1290);
   } else if (o.modelo === "chave"){ // botãozinho de ligado
-    const tx = oposta(o.cor2), m = montar(x, o, 820, 230), s = o.simb ? 170 : 0, l = m.w + s + 420, h = Math.max(200, m.h + 80), a = C - l / 2, b = 500;
+    // enfeites ficam dentro do botão, depois da frase (ou onde ela escolher)
+    const lg = Object.assign({}, o.lugar); soltos(o).forEach(k => { if (!lg[k] && !(o.des && o.des[k])) lg[k] = "depois"; });
+    const ob = { ...o, lugar: lg }, tx = o.cor, m = montar(x, ob, 820, 230), s = o.simb ? 170 : 0, l = m.w + s + 420, h = Math.max(200, m.h + 80), a = C - l / 2, b = 500;
     caixa(a, b, l, h, h / 2, o.cor2, true);
     if (o.simb) simbolo(x, o.simb, a + 70, b + h / 2 - 70, 140, tx);
-    escrever(x, { ...o, enf: [] }, m, a + 80 + s, b + (h - m.h) / 2, true, null, [tx, tx]);
+    escrever(x, ob, m, a + 80 + s, b + (h - m.h) / 2, true, null, [tx, tx]);
     const bx = a + l - 250, by = b + h / 2 - 55; x.fillStyle = "#5DBB63"; x.beginPath(); x.roundRect(bx, by, 190, 110, 55); x.fill(); x.fillStyle = "#FFFFFF"; x.beginPath(); x.arc(bx + 135, by + 55, 44, 0, 7); x.fill();
     peq(b + h + 50);
   } else if (o.modelo === "balao"){
-    const tx = oposta(o.cor2), m = montar(x, o, 840, 640), s = o.simb ? 190 : 0, l = Math.max(m.w, s, 240) + 200, h = m.h + s + 140, a = C - l / 2, b = 200, r = Math.min(110, h / 2);
+    const tx = o.cor, m = montar(x, o, 840, 640), s = o.simb ? 190 : 0, l = Math.max(m.w, s, 240) + 200, h = m.h + s + 140, a = C - l / 2, b = 200, r = Math.min(110, h / 2);
     const q = (pintar) => { x.beginPath(); x.roundRect(a, b, l, h, r); pintar(); x.beginPath(); x.moveTo(a + r + 10, b + h - 4); x.quadraticCurveTo(a + r, b + h + 70, a + r - 70, b + h + 95); x.quadraticCurveTo(a + r + 90, b + h + 80, a + r + 120, b + h - 4); x.closePath(); pintar(); };
     if (ct){ x.lineJoin = "round"; x.strokeStyle = ct; x.lineWidth = 24; q(() => x.stroke()); }
     x.fillStyle = o.cor2; q(() => x.fill());

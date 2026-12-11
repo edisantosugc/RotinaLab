@@ -79,7 +79,7 @@
     tela.querySelector(".fg-fig").addEventListener("pointerdown", arrastar);
     const barra = tela.querySelector(".fg-barra"); barra.addEventListener("pointerdown", puxarBarra);
     barra.addEventListener("keydown", (e) => { const d = { ArrowUp: .05, ArrowRight: .05, ArrowDown: -.05, ArrowLeft: -.05 }[e.key]; if (d){ e.preventDefault(); mudarLetra(letraAgora() + d); ver(); } });
-    tela.addEventListener("input", (e) => { if (e.target.id === "fgEmoji"){ const v = e.target.value.trim(); if (v){ o.emoji = v; ver(); } return; } const k = e.target.dataset.outra; if (k){ o[k] = e.target.value; ver(); } });
+    tela.addEventListener("input", (e) => { if (e.target.id === "fgEmoji"){ const v = e.target.value.trim(); if (v){ o.emoji = v; tela.querySelectorAll("[data-emoji]").forEach(b => b.classList.remove("on")); ver(); } return; } const k = e.target.dataset.outra; if (k){ o[k] = e.target.value; ver(); } });
     document.body.appendChild(tela); document.body.classList.add("sem-rolagem");
     pintar(); ver();
     carregarLetras().then(() => { if (tela){ pintar(); ver(); } });
@@ -131,8 +131,10 @@
   }
   /* ---------------- enfeites: lugar, tamanho e arrastar ---------------- */
   const NOMES = { coracao: "Coração", brilho: "Brilho", carinha: "Carinha", flor: "Florzinha", raios: "Raios", emoji: "Emoji" };
-  const semEnfeite = () => ["roda", "chave"].includes(o.modelo);
+  const semEnfeite = () => o.modelo === "roda";
   const enfSoltos = () => semEnfeite() ? [] : o.enf.filter(k => NOMES[k]);
+  // balão (ou tarja) com a mesma cor da frase: só avisa, não muda nada sozinho
+  const mesmaCor = () => { if (String(o.cor).toUpperCase() !== String(o.cor2).toUpperCase()) return ""; if (["chave", "balao"].includes(o.modelo)) return "balão"; return M.COMBOS[Math.max(0, M.estilo(o.estilo))][4] === "tarja" && o.dest.length ? "tarja" : ""; };
   function alvoMexer(){ const l = enfSoltos(); if (!l.includes(mexer)) mexer = l[l.length - 1] || null; return mexer; }
   function arrastar(ev){
     const k = alvoMexer(); if (guia !== "Enfeite" || !k || !janela) return;
@@ -165,8 +167,8 @@
       p.innerHTML = `<button type="button" class="fg-sem ${o.simb ? "" : "on"}" data-sem>Sem símbolo, só escrita</button><div class="fg-simbs">${Object.keys(M.SIMB).map(k => `<button type="button" data-simb="${k}" class="${k === o.simb ? "on" : ""}">${esc(M.SIMB[k][0])}</button>`).join("")}</div>`;
       p.querySelectorAll("[data-simb]").forEach(b => { const c = document.createElement("canvas"); c.width = c.height = 144; M.simbolo(c.getContext("2d"), b.dataset.simb, 12, 12, 120, "#1C1C1C"); b.prepend(M.suave(c, 38, 38)); });
     }
-    if (guia === "Enfeite") p.innerHTML = `<h4>Pode escolher mais de um</h4>` + opc("enf", [["coracao", "Coração"], ["brilho", "Brilho"], ["carinha", "Carinha"], ["flor", "Florzinha"], ["raios", "Raios"], ["sublinha", "Sublinhado"], ["circula", "Circulado"], ["emoji", "Emoji"]], o.enf) + (o.enf.includes("emoji") ? `<h4>Qual emoji</h4><div class="fg-emojis"><input type="text" id="fgEmoji" maxlength="16" placeholder="Outro" aria-label="Outro emoji" autocomplete="off">${opc("emoji", EMOJIS.map(e => [e, e]), o.emoji)}</div>` : "") + (alvoMexer() ? (enfSoltos().length > 1 ? `<h4>Qual você quer mexer</h4>` + opc("mexer", enfSoltos().map(k => [k, NOMES[k]]), mexer) : "") + `<h4>Onde fica</h4>` + opc("lugar", [["", "Automático"], ["cima", "Em cima"], ["baixo", "Embaixo"], ["antes", "Antes da frase"], ["depois", "Depois da última palavra"]], o.des[mexer] ? null : o.lugar[mexer] || "") + `<p class="sub mt8">Ou arraste com o dedo ali na prévia.</p><h4>Tamanho</h4>${regua("tamanho", Math.round((o.tam[mexer] || 1) * 100) + "%")}` : "") + (semEnfeite() ? `<p class="sub mt8">Neste formato os enfeites não aparecem.</p>` : "");
-    if (guia === "Cor") p.innerHTML = `<h4>Frase</h4>${bolas("cor", o.cor)}<h4>Destaque, enfeite e balão</h4>${bolas("cor2", o.cor2)}<h4>Contorno de adesivo</h4>${opc("ct", [["0", "Sem"], ["1", "Com"]], o.contorno ? "1" : "0")}`;
+    if (guia === "Enfeite") p.innerHTML = `<h4>Pode escolher mais de um</h4>` + opc("enf", [["coracao", "Coração"], ["brilho", "Brilho"], ["carinha", "Carinha"], ["flor", "Florzinha"], ["raios", "Raios"], ["sublinha", "Sublinhado"], ["circula", "Circulado"], ["emoji", "Emoji"]], o.enf) + (o.enf.includes("emoji") ? `<h4>Qual emoji</h4><div class="fg-emojis"><input type="text" id="fgEmoji" maxlength="16" placeholder="Outro" aria-label="Outro emoji" autocomplete="off" value="${EMOJIS.includes(o.emoji) ? "" : esc(o.emoji)}">${opc("emoji", EMOJIS.map(e => [e, e]), o.emoji)}</div>` : "") + (alvoMexer() ? (enfSoltos().length > 1 ? `<h4>Qual você quer mexer</h4>` + opc("mexer", enfSoltos().map(k => [k, NOMES[k]]), mexer) : "") + `<h4>Onde fica</h4>` + opc("lugar", [["", "Automático"], ["cima", "Em cima"], ["baixo", "Embaixo"], ["antes", "Antes da frase"], ["depois", "Depois da última palavra"]], o.des[mexer] ? null : o.lugar[mexer] || "") + `<p class="sub mt8">Ou arraste com o dedo ali na prévia.</p><h4>Tamanho</h4>${regua("tamanho", Math.round((o.tam[mexer] || 1) * 100) + "%")}` : "") + (semEnfeite() ? `<p class="sub mt8">Neste formato os enfeites não aparecem.</p>` : "");
+    if (guia === "Cor") p.innerHTML = `<h4>Frase</h4>${bolas("cor", o.cor)}<h4>Destaque, enfeite e balão</h4>${bolas("cor2", o.cor2)}${mesmaCor() ? `<p class="sub mt8">O texto e o ${mesmaCor()} estão com a mesma cor.</p>` : ""}<h4>Contorno de adesivo</h4>${opc("ct", [["0", "Sem"], ["1", "Com"]], o.contorno ? "1" : "0")}`;
   }
 
   async function guardar(botao){
