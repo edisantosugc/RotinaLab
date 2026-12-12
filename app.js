@@ -6,10 +6,10 @@
   "use strict";
   const APP = window.APP || {};
   const $ = (id) => document.getElementById(id);
-  const VERSAO_APP = "1.1 · Atalho do iPhone";
+  const VERSAO_APP = "1.2 · Constância";
 
   // Tabelas do app (cada etapa acrescenta as suas) — usadas no "Exportar meus dados"
-  const TABELAS = ["ritual_perfil", "ritual_pesos", "ritual_produtos", "ritual_skincare_passos", "ritual_plano", "ritual_rotina_itens", "ritual_rotina_marcas", "ritual_agua", "ritual_programas", "ritual_treinos", "ritual_treino_sessoes", "ritual_cardios", "ritual_avaliacoes", "ritual_avaliacao_fotos", "ritual_figurinhas", "ritual_alimentos", "ritual_dieta_refeicoes", "ritual_dieta_registros", "ritual_compras", "ritual_cabelo_registros", "ritual_cabelo_estados", "ritual_skincare_marcas", "ritual_noites", "ritual_saude"];
+  const TABELAS = ["ritual_perfil", "ritual_pesos", "ritual_produtos", "ritual_skincare_passos", "ritual_plano", "ritual_rotina_itens", "ritual_rotina_marcas", "ritual_agua", "ritual_meses", "ritual_programas", "ritual_treinos", "ritual_treino_sessoes", "ritual_cardios", "ritual_avaliacoes", "ritual_avaliacao_fotos", "ritual_figurinhas", "ritual_alimentos", "ritual_dieta_refeicoes", "ritual_dieta_registros", "ritual_compras", "ritual_cabelo_registros", "ritual_cabelo_estados", "ritual_skincare_marcas", "ritual_noites", "ritual_saude"];
 
   // Prévia local sem login (só no computador, nunca no endereço publicado)
   const ehLocal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -115,6 +115,8 @@
   /* ---------------- abas ---------------- */
   const emBreve = (titulo, etapa) => `<div class="c em-breve"><b>${titulo}</b>Chega na ${etapa}.</div>`;
   const ICONES = {
+    constancia: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/>',
+    agua: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
     corpo: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     noite: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
     plano: '<path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.4 6.8 19.2l1-5.9L3.5 9.2l5.9-.8z"/>',
@@ -139,10 +141,12 @@
     cuidados: (el) => { if (window.RL_Cuidados) window.RL_Cuidados.render(el); else el.innerHTML = emBreve("Cuidados", "Etapa 8"); },
     mais: (el) => { el.innerHTML = `<div class="cab"><small>${esc(APP.nome || "RotinaLab")}</small><h2>Mais</h2></div>
       <div class="c menu">
+        ${itemMenu("constancia", "Constância", "o calendário de tudo e fechar o mês", "constancia", true)}
         ${itemMenu("corpo", "Corpo", "medidas, fotos e antes e depois", "corpo", true)}
         ${itemMenu("noite", "Noite", "sono, respirar e gratidão", "noite", true)}
         ${itemMenu("plano", "Meu Plano 2027", "metas do ano e mês a mês", "plano", true)}
         ${itemMenu("figurinha", "Figurinhas", "prontas e as suas, pro Story", "figurinhas", true)}
+        ${itemMenu("agua", "Água", "meta do dia e seus copos e garrafas", "agua", true)}
         ${itemMenu("comprar", "Comprar", "mercado e produtos acabando", "comprar", true)}
         ${itemMenu("atalho", "Atalho do iPhone", "passos e calorias do Saúde", "atalho", true)}
         ${itemMenu("lembrete", "Lembrete do dia", "aviso no celular se faltar algo", "lembrete", true)}
@@ -194,6 +198,8 @@
   $("conteudo").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-acao]");
     if (!b) return;
+    if (b.dataset.acao === "constancia" && window.RL_Constancia) window.RL_Constancia.render($("conteudo"));
+    if (b.dataset.acao === "agua" && window.RL_Agua) window.RL_Agua.abrirAjustes();
     if (b.dataset.acao === "corpo" && window.RL_Corpo) window.RL_Corpo.render($("conteudo"));
     if (b.dataset.acao === "plano" && window.RL_Plano) window.RL_Plano.render($("conteudo"));
     if (b.dataset.acao === "figurinhas" && window.RL_Figurinhas) window.RL_Figurinhas.render($("conteudo"));
@@ -214,6 +220,7 @@
       if (window.RL_Planilha) window.RL_Planilha.limpar();
       if (window.RL_Noite) window.RL_Noite.limpar();
       if (window.RL_Saude) window.RL_Saude.limpar();
+      if (window.RL_Constancia) window.RL_Constancia.limpar();
       estado.usuario = null; estado.perfil = null;
       mostrar("telaLogin");
     }

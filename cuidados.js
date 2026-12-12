@@ -190,6 +190,12 @@
   /* ================= SKINCARE ================= */
   const passosDe = (p) => s.passos.filter(x => x.periodo === p).sort((a, b) => a.ordem - b.ordem);
   const produtoDoDia = (p, iso) => p.alterna && p.alterna.length ? p.alterna[Math.abs(difDias("2026-01-01", iso)) % p.alterna.length] : null;
+  async function marcarEm(tipo, iso, feito){
+    const b = db(); if (!b) return;
+    const { data } = await b.from("ritual_rotina_itens").select("id").eq("user_id", uid()).eq("tipo", tipo).eq("ativo", true).limit(1); if (!data || !data[0]) return;
+    if (feito) await b.from("ritual_rotina_marcas").upsert({ item_id: data[0].id, data: iso }, { onConflict: "item_id,data", ignoreDuplicates: true });
+    else await b.from("ritual_rotina_marcas").delete().eq("item_id", data[0].id).eq("data", iso);
+  }
   function telaPele(){
     const per = s.periodo || (new Date().getHours() < 15 ? "manha" : "noite"), l = passosDe(per), ok = (p) => { const x = passosDe(p); return x.length > 0 && x.every(k => s.marcas.has(k.id)); };
     return `<div class="chips mb12">${[["manha", "Manhã"], ["noite", "Noite"]].map(([k, n]) => `<button type="button" class="chip ${per === k ? "on" : ""}" data-per="${k}">${n}${ok(k) ? " ✓" : ""}</button>`).join("")}</div>
@@ -257,6 +263,19 @@
       if (!(await carregar())) return "";
       const r = regDe(hoje()); if (r) return TIPOS[r.tipo].nome.toLowerCase() + (r.tipo === "nao_lavei" ? "" : " ✓");
       return principal(hoje()) ? "hoje: " + TIPOS[daVez().tipo].nome.toLowerCase() : "lavagem comum, se quiser";
+    },
+    // Constância: anotar o cabelo num dia que já passou. Conta no ciclo se for o tratamento que era a vez naquele dia.
+    async registrarEm(iso, tipo){
+      if (!(await carregar())){ RL.avisar("Não consegui abrir agora."); return false; }
+      const antes = s.regs.filter(r => r.posicao != null && r.data < iso).sort((a, b) => a.data < b.data ? 1 : -1)[0];
+      const pos = antes ? (antes.posicao + 1) % ciclo().length : 0, conta = principal(iso) && ciclo()[pos] === tipo;
+      const b = db(), linha = { data: iso, tipo, posicao: conta ? pos : null };
+      if (b){ const { error } = await b.from("ritual_cabelo_registros").upsert(Object.assign({ user_id: uid() }, linha), { onConflict: "user_id,data" }); if (error) return falhou(error); await marcarEm("banho", iso, tipo !== "nao_lavei"); }
+      return true;
+    },
+    async desfazerEm(iso, id){
+      const b = db(); if (b){ const { error } = await b.from("ritual_cabelo_registros").delete().eq("id", id); if (error) return falhou(error); await marcarEm("banho", iso, false); }
+      return true;
     },
     abrirPele(periodo){ s.vista = "pele"; s.periodo = periodo; RL.abrirAba("cuidados"); },
     limpar(){ vez++; fecharCheia(); Object.assign(s, { regs: [], prods: [], passos: [], marcas: new Set(), sinais: [], periodo: null, abertas: {} }); }

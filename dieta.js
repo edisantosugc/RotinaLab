@@ -152,6 +152,7 @@
       ${blocoTotais()}
       ${refs.length ? refs.map(r => cartao(r, r === prox)).join("") : `<div class="c em-breve"><b>Nenhum plano nesta fase</b>Me manda a dieta no chat que eu coloco aqui.</div>`}
       ${soltos.map(g => `<div class="c dt-ref"><button type="button" class="dt-cab" data-abre="${g.id}"><span class="ck ok"></span><span class="txt"><b>${esc(g.nome)}</b><span class="sub">a mais · ${mil(g.kcal)} kcal</span></span><span class="dt-seta">${s.abertas[g.id] ? "▴" : "▾"}</span></button>${s.abertas[g.id] ? `${listaItens(g.itens || [])}<button type="button" class="link-sair" data-desfazer="${g.id}">Desfazer registro</button>` : ""}</div>`).join("")}
+      ${refs.filter(r => !r.opcional && !regDe(r)).length > 1 ? `<button type="button" class="btn cont mb8" data-todas>Todas as refeições feitas (como no plano)</button>` : ""}
       <button type="button" class="btn cont" data-extra>+ Comi algo a mais</button>
       <div class="dt-links"><button type="button" class="op" data-ir-meta><span><b>Plano e meta</b><span class="s">fases e a conta das calorias</span></span><span class="seta">›</span></button>
       <button type="button" class="op" data-ir-compras><span><b>Compras</b><span class="s">do mês e da semana, pelo seu plano</span></span><span class="seta">›</span></button></div>
@@ -552,6 +553,11 @@
     if (d.prato){ const r = ref(d.prato), x = pratoDe(r); return window.RL_Prato.escolher(d.parte, x.p, x.b, () => { guardarPratos(); desenhar(); }); }
     if (d.comi){ b.disabled = true; const r = ref(d.comi); if (!(await registrar("plano", r, itensDe(r).map(x => x.item)))) b.disabled = false; return; }
     if (d.outras) return folhaOutras(ref(d.outras));
+    if (d.todas != null){
+      const faltam = refsDaFase().filter(r => !r.opcional && !regDe(r)); if (!confirm(`Registrar ${faltam.map(r => r.nome).join(", ")} como no plano? Depois dá pra mudar uma por uma.`)) return;
+      b.disabled = true; for (const r of faltam) if (!(await registrar("plano", r, itensDe(r).map(x => x.item)))){ b.disabled = false; return; }
+      return;
+    }
     if (d.desfazer){ if (confirm("Desfazer este registro?")) desfazer(d.desfazer); return; }
     if (d.extra != null) return abrirMontar({ modo: "extra", ref: null, titulo: "Comi a mais", itens: [] });
     if (d.irMeta != null) return abrirMeta();
@@ -570,6 +576,27 @@
       s.desmarca = completo();
       desenhar();
     },
+    // Constância: meta de calorias do dia (mesma conta da aba)
+    async metaKcal(){ s.dia = s.dia || RL.diaISO(); if (!s.refs.length && !(await carregar())) return null; return meta().kcal; },
+    // Constância: registra como "comi esta" (opção do plano) todas as refeições que faltam naquele dia
+    async todasFeitas(iso){
+      const volta = s.dia; s.dia = iso; s.regs = [];
+      try {
+        if (!(await carregar())){ RL.avisar("Não consegui abrir agora."); return false; }
+        const faltam = refsDaFase().filter(r => !r.opcional && !regDe(r)), b = db();
+        for (const r of faltam){
+          const its = itensDe(r).map(x => x.item), t = total(its), um = (v) => Math.round(v * 10) / 10;
+          const linha = { user_id: uid(), data: iso, refeicao_id: r.id, nome: r.nome, tipo: "plano", itens: its, kcal: um(t.kcal), prot: um(t.prot), carb: um(t.carb), gord: um(t.gord) };
+          if (b){ const { error } = await b.from("ritual_dieta_registros").upsert(linha, { onConflict: "user_id,data,refeicao_id" }); if (error) return falhou(error); }
+          s.regs.push(linha);
+        }
+        s.desmarca = false; await marcarHoje();
+        RL.avisar(faltam.length ? `${faltam.length === 1 ? "1 refeição registrada" : faltam.length + " refeições registradas"} ✓` : "Já estavam todas ✓");
+        return true;
+      } finally { s.dia = volta || RL.diaISO(); s.regs = []; }
+    },
+    // Constância: abre a aba Dieta já no dia escolhido
+    async irPara(iso){ s.dia = iso; s.abertas = {}; s.regs = []; const raiz = el && el.querySelector(".dieta"); if (!raiz) return; if (!(await carregar())) return; s.desmarca = completo(); desenhar(); },
     async compras(){ s.dia = RL.diaISO(); if (await carregar()) abrirCompras(); else RL.avisar("Não consegui abrir agora."); },
     limpar(){ vez++; fecharCheia(); Object.assign(s, { acabando: [], refs: [], regs: [], meus: [], peso: null, compras: [], abertas: {}, escolhas: {} }); s.pratos = null; localStorage.removeItem(CHAVE_TROCAS); localStorage.removeItem(CHAVE_PRATOS); }
   };

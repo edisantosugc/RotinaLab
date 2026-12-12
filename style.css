@@ -180,7 +180,7 @@ button:focus-visible{ outline: 2px solid var(--azul); outline-offset: 2px; }
 
 /* ===================== Etapa 4: Treino ===================== */
 .mt8{ margin-top: 8px; } .mt12{ margin-top: 12px; } .centro{ text-align: center; } .sem-mb{ margin-bottom: 0; }
-.seg-treino{ margin-bottom: 14px; }
+.seg-treino{ margin-bottom: 14px; grid-template-columns: repeat(2, 1fr); }
 .seg2{ grid-template-columns: 1fr 1fr; margin: 10px 0 4px; }
 .cab.com-pil{ display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
 .pil{ font-size: .78rem; font-weight: 600; background: var(--cinza); border: 0; border-radius: 999px; padding: 7px 12px; white-space: nowrap; cursor: pointer; min-height: 34px; }
@@ -375,3 +375,41 @@ button.d{ font: inherit; font-size: .8rem; color: var(--tinta); cursor: pointer;
 .fg-barra{ position: absolute; left: 0; top: 14px; bottom: 14px; width: 46px; touch-action: none; cursor: pointer; z-index: 1; } .fg-barra[hidden]{ display: none; }
 .fg-barra i{ position: absolute; inset: 12px 16px; background: rgba(255,255,255,.55); clip-path: polygon(0 0, 100% 0, 58% 100%, 42% 100%); } .fg-claro .fg-barra i, .fg-vazio .fg-barra i{ background: rgba(28,28,28,.3); }
 .fg-barra b{ position: absolute; left: 11px; width: 24px; height: 24px; margin-bottom: -12px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4); }
+
+/* água em ml (Hoje, Fechar o dia, Constância) */
+.agua-linha{ display: block; cursor: default; }
+.ag-topo{ display: flex; align-items: center; gap: 8px; } .ag-topo .txt{ flex: 1; }
+.ag-topo .pil[data-agua-ajustes]{ width: 34px; padding: 0; }
+.agua-linha > .sub{ display: block; margin-top: 6px; }
+.ag-recip{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ag-recip button{ flex: 1 1 130px; text-align: left; border: 1px solid var(--linha); background: #fff; border-radius: 14px; padding: 10px 12px; cursor: pointer; min-height: 52px; }
+.ag-recip b{ display: block; font-size: .9rem; } .ag-recip small{ color: var(--suave); font-size: .76rem; }
+.ag-linha{ display: flex; align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--linha); }
+.ag-linha input{ height: 42px; border-radius: 12px; border: 1px solid var(--linha); background: #fff; padding: 0 10px; font-size: 1rem; min-width: 0; }
+.ag-linha input[type=text]{ flex: 1; } .ag-linha input[type=number]{ width: 84px; }
+
+/* Constância: calendário único */
+.cs-filtros{ display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px 12px; padding: 0 16px 2px; scrollbar-width: none; }
+.cs-filtros::-webkit-scrollbar{ display: none; }
+.cs-filtros .chip{ flex-shrink: 0; min-height: 36px; padding: 7px 13px; font-size: .84rem; }
+.cal .d{ cursor: pointer; gap: 4px; height: 48px; }
+.cal .d.fut{ color: #BDB6AC; cursor: default; }
+.cal .d.sel{ outline: 2px solid var(--azul); outline-offset: 1px; }
+.cs-anel{ width: 15px; height: 15px; border-radius: 50%; background: conic-gradient(var(--azul) calc(var(--p) * 1%), #E3E5F2 0); display: block; }
+.cs-anel.sem{ background: none; }
+.cs-leg{ display: flex; gap: 14px; font-size: .72rem; color: var(--suave); margin-top: 10px; align-items: center; flex-wrap: wrap; }
+.cs-leg span{ display: inline-flex; align-items: center; gap: 5px; } .cs-leg .cs-anel{ width: 11px; height: 11px; }
+.cs-area{ display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.cs-area:last-child{ border-bottom: 0; } .cs-area .txt{ flex: 1; } .cs-area .barra{ width: 84px; margin: 0; flex-shrink: 0; }
+.cs-fechado{ background: #E9ECF7; color: var(--azul); border-radius: 14px; padding: 12px 14px; font-size: .86rem; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+.cs-fechado span{ flex: 1; }
+.cs-sec{ font-size: .72rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--suave); margin: 16px 2px 6px; }
+.cs-l{ display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--linha); min-height: 52px; }
+.cs-l:last-child{ border-bottom: 0; } .cs-l .txt{ flex: 1; min-width: 0; } .cs-l .sub{ display: block; }
+button.cs-l{ width: 100%; background: none; border-width: 0 0 1px; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.cs-l .pil{ flex-shrink: 0; }
+.cs-esp{ color: var(--tinta); font-weight: 600; }
+.cs-aviso{ background: var(--cinza); color: var(--tinta); border-radius: 12px; padding: 10px 12px; font-size: .84rem; margin-bottom: 10px; }
+.cs-form{ background: var(--fundo); border-radius: 12px; padding: 10px; margin: 4px 0 8px; }
+.cs-form .chips{ margin-bottom: 8px; }
+.mb8{ margin-bottom: 8px; }

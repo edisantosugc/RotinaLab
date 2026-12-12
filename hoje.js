@@ -13,14 +13,13 @@
   const IDEIAS = ["Passeio com o pet", "Duolingo", "Leitura", "LinkedIn", "Alongamento"];
 
   let el = null;
-  const s = { itens: [], feitos: new Set(), datasComMarca: new Set(), treinoDesde: null, agua: 0, aguaMeta: 8, plano: null, treinosAno: 0, cardiosAno: 0, passos: { manha: 0, noite: 0 }, editando: false, carregado: false };
+  const s = { itens: [], feitos: new Set(), datasComMarca: new Set(), treinoDesde: null, agua: 0, aguaPilha: [], aguaExtras: [], plano: null, treinosAno: 0, cardiosAno: 0, passos: { manha: 0, noite: 0 }, editando: false, carregado: false };
   const db = () => (RL.estado.usuario ? RL.db : null);
   const hoje = () => RL.diaISO();
 
   /* ---------------- carregar ---------------- */
   async function carregar(){
     const b = db();
-    s.aguaMeta = (RL.estado.perfil && RL.estado.perfil.agua_meta_copos) || 8;
     if (!b){ // prévia local: exemplos genéricos, nada é salvo
       if (!s.carregado){
         s.itens = [
@@ -39,7 +38,7 @@
     const [itens, marcas, agua, plano, passos, progs, saude] = await Promise.all([
       b.from("ritual_rotina_itens").select("*").eq("user_id", uid).eq("ativo", true).order("ordem"),
       b.from("ritual_rotina_marcas").select("item_id, data").eq("user_id", uid).gte("data", RL.diaISO(desde)),
-      b.from("ritual_agua").select("copos").eq("user_id", uid).eq("data", hoje()).maybeSingle(),
+      b.from("ritual_agua").select("ml, copos, extras").eq("user_id", uid).eq("data", hoje()).maybeSingle(),
       b.from("ritual_plano").select("*").eq("user_id", uid).eq("ano", ANO_PLANO).maybeSingle(),
       b.from("ritual_skincare_passos").select("periodo").eq("user_id", uid),
       b.from("ritual_programas").select("inicio, fim").eq("user_id", uid).gte("fim", hoje()).order("inicio"),
@@ -51,7 +50,7 @@
     const ms = marcas.data || [];
     s.feitos = new Set(ms.filter(m => m.data === hoje()).map(m => m.item_id));
     s.datasComMarca = new Set(ms.map(m => m.data));
-    s.agua = (agua.data && agua.data.copos) || 0;
+    s.agua = window.RL_Agua.mlDe(agua.data); s.aguaPilha = []; s.aguaExtras = (agua.data && agua.data.extras) || [];
     s.plano = plano.data || null;
     s.passos = { manha: 0, noite: 0 };
     (passos.data || []).forEach(p => { s.passos[p.periodo] = (s.passos[p.periodo] || 0) + 1; });
@@ -120,8 +119,9 @@
       }
       return `<button type="button" class="item-hoje ${ok ? "feito" : ""}" data-marcar="${it.id}"><span class="ck ${ok ? "ok" : ""}"></span><span class="txt"><span class="nome">${esc(it.nome)}${it.tipo === "livre" ? '<span class="meu">meu</span>' : ""}</span>${subtitulo(it) ? `<span class="sub">${subtitulo(it)}</span>` : ""}</span>${it.horario ? `<span class="hora">${esc(it.horario)}</span>` : ""}</button>`;
     };
-    const copos = Array.from({ length: s.aguaMeta }, (_, i) => `<i class="${i < s.agua ? "ch" : ""}"></i>`).join("");
-    const agua = `<div class="item-hoje agua-linha"><span class="txt"><span>Água</span><span class="sub">${s.agua} de ${s.aguaMeta} copos</span></span><span class="copos">${copos}</span><span class="num"><button type="button" data-agua="-1" aria-label="Menos um copo">−</button><button type="button" data-agua="1" aria-label="Mais um copo">+</button></span></div>`;
+    const A = window.RL_Agua, pct = Math.min(100, s.agua / A.meta() * 100);
+    const agua = `<div class="item-hoje agua-linha"><div class="ag-topo"><span class="txt"><span>Água</span><span class="sub">${A.mil(s.agua)} de ${A.mil(A.meta())} ml</span></span>${s.aguaPilha.length ? `<button type="button" class="pil ag-desf" data-agua-desfazer>desfazer</button>` : ""}<button type="button" class="pil" data-agua-ajustes aria-label="Ajustes da água">⚙</button></div>
+      <div class="barra"><i style="width:${Math.max(pct, s.agua ? 2 : 0)}%"></i></div><span class="sub">${A.falta(s.agua, s.aguaExtras)}</span>${A.botoes("agua-mais", s.aguaExtras)}</div>`;
 
     const secoes = PERIODOS.map(([per, nome]) => {
       const lista = (s.editando ? s.itens : doDia).filter(i => i.periodo === per).sort((a, b) => a.ordem - b.ordem);
@@ -163,16 +163,12 @@
       : await b.from("ritual_rotina_marcas").insert({ item_id: id, data: hoje() });
     if (r.error){ RL.avisar("Não deu pra salvar. Confere a internet."); await carregar(); desenhar(); }
   }
-  let aguaTimer = null;
-  function mudarAgua(d){
-    s.agua = Math.max(0, Math.min(30, s.agua + d));
-    desenhar();
-    const b = db(); if (!b) return;
-    clearTimeout(aguaTimer);
-    aguaTimer = setTimeout(async () => {
-      const { error } = await b.from("ritual_agua").upsert({ user_id: RL.estado.usuario.id, data: hoje(), copos: s.agua }, { onConflict: "user_id,data" });
-      if (error) RL.avisar("Não deu pra salvar a água.");
-    }, 500);
+  // soma o copo/garrafa escolhido; "desfazer" tira o último que ela somou
+  async function mudarAgua(ml){
+    if (!ml) return;
+    const antes = s.agua; s.agua = Math.max(0, s.agua + ml);
+    if (ml > 0) s.aguaPilha.push(ml); desenhar();
+    if (!(await window.RL_Agua.gravar(hoje(), s.agua))){ s.agua = antes; desenhar(); }
   }
   async function mover(id, d){
     const it = s.itens.find(i => i.id === id);
@@ -260,7 +256,10 @@
     const b = e.target.closest("button"); if (!b || !el.contains(b)) return;
     const d = b.dataset;
     if (d.marcar) return marcar(d.marcar);
-    if (d.agua) return mudarAgua(Number(d.agua));
+    if (d.aguaMais === "novo"){ const l = await window.RL_Agua.novoDoDia(s.aguaExtras, hoje()); if (l && await window.RL_Agua.gravar(hoje(), s.agua, l)){ s.aguaExtras = l; desenhar(); } return; }
+    if (d.aguaMais) return mudarAgua(window.RL_Agua.quanto(d.aguaMais, s.aguaExtras));
+    if (d.aguaDesfazer != null){ const v = s.aguaPilha.pop(); return v ? mudarAgua(-v) : null; }
+    if (d.aguaAjustes != null) return window.RL_Agua.abrirAjustes(desenhar);
     if (d.mover) return mover(d.mover, Number(d.d));
     if (d.editar) return abrirFormulario(s.itens.find(i => i.id === d.editar));
     if (d.dormiu != null) return window.RL_Noite.abrirManha(s.faltaSono);

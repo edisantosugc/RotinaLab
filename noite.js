@@ -99,7 +99,7 @@
       if (await salvar(data, { gratidao: colher("g"), amanha: colher("a") })){ fechar(); RL.avisar("Guardado ✓"); desenhar(); } else b.disabled = false;
     });
   }
-  function abrirManha(data){
+  function abrirManha(data, aoSalvar){
     const n = noite(data), f = { nota: n.nota, dormi: n.dormi || dormirDe(data), acordei: n.acordei || acordarDe() }, eOntem = data === mais(RL.diaISO(), -1), nome = perfil().como_chamar;
     const dur = () => { const m = durou(f.dormi, f.acordei); return m ? `${txtHoras(m)} de sono${m > 840 ? ". Confere os horários" : ""}` : ""; };
     const t = abrirCheia(`${topo(`noite de ${curta(data)}`, eOntem && new Date().getHours() < 12 ? `Bom dia${nome ? ", " + esc(nome) : ""}` : "Essa noite")}
@@ -112,7 +112,7 @@
       if (d.ok == null) return;
       if (!f.dormi || !f.acordei){ RL.avisar("Coloque os dois horários."); return; }
       b.disabled = true;
-      if (await salvar(data, { nota: f.nota, dormi: f.dormi, acordei: f.acordei })){ fechar(); RL.avisar("Noite registrada ✓"); if (location.hash === "#hoje") RL.abrirAba("hoje"); else desenhar(); } else b.disabled = false;
+      if (await salvar(data, { nota: f.nota, dormi: f.dormi, acordei: f.acordei })){ fechar(); RL.avisar("Noite registrada ✓"); if (aoSalvar) aoSalvar(); else if (location.hash === "#hoje") RL.abrirAba("hoje"); else desenhar(); } else b.disabled = false;
     });
     t.addEventListener("input", (e) => { if (e.target.id === "ntD") f.dormi = e.target.value; if (e.target.id === "ntA") f.acordei = e.target.value; t.querySelector("#ntDur").textContent = dur(); });
   }
@@ -236,6 +236,9 @@
     },
     // de manhã, o Hoje pergunta da última noite (se ainda não respondeu)
     async faltaOntem(){ const h = new Date().getHours(); if (h >= 12 || h < 4 || !(await carregar())) return null; const d = mais(RL.diaISO(), -1), n = noite(d); return n.nota || n.dormi ? null : d; },
-    abrirManha, limpar(){ vez++; fechar(); s.noites = {}; }
+    abrirManha,
+    // Constância: abre a noite de qualquer data (carrega antes, se precisar)
+    async anotar(data, aoSalvar){ if (!(await carregar())){ RL.avisar("Não consegui abrir agora."); return; } abrirManha(data, aoSalvar); },
+    limpar(){ vez++; fechar(); s.noites = {}; }
   };
 })();

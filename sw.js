@@ -1,8 +1,8 @@
 /* Service worker do RotinaLab: deixa o app abrir rápido e funcionar como app instalado.
    Páginas e código: busca sempre a versão nova na internet e só usa a cópia guardada
    quando estiver sem conexão. Os dados (Supabase) nunca ficam guardados aqui. */
-const VERSAO = "rotinalab-v28";
-const ARQUIVOS = ["./", "index.html", "style.css?v=28", "app.js?v=28", "primeiro-acesso.js?v=28", "hoje.js?v=28", "treino.js?v=28", "corpo.js?v=28", "plano.js?v=28", "figurinhas-motor.js?v=28", "figurinhas.js?v=28", "alimentos.js?v=28", "prato.js?v=28", "dieta.js?v=28", "cuidados.js?v=28", "lembrete.js?v=28", "planilha-leitor.js?v=28", "planilha.js?v=28", "noite.js?v=28", "saude.js?v=28", "config.js?v=28", "manifest.webmanifest", "icones/icon-192.png", "icones/apple-touch-icon-v2.png"];
+const VERSAO = "rotinalab-v29";
+const ARQUIVOS = ["./", "index.html", "style.css?v=29", "app.js?v=29", "primeiro-acesso.js?v=29", "agua.js?v=29", "hoje.js?v=29", "treino.js?v=29", "corpo.js?v=29", "plano.js?v=29", "constancia.js?v=29", "figurinhas-motor.js?v=29", "figurinhas.js?v=29", "alimentos.js?v=29", "prato.js?v=29", "dieta.js?v=29", "cuidados.js?v=29", "lembrete.js?v=29", "planilha-leitor.js?v=29", "planilha.js?v=29", "noite.js?v=29", "saude.js?v=29", "config.js?v=29", "manifest.webmanifest", "icones/icon-192.png", "icones/apple-touch-icon-v2.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSAO).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));

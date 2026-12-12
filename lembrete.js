@@ -16,14 +16,14 @@
   /* ---------------- fechar o dia ---------------- */
   async function carregar(){
     const b = db();
-    if (!b){ if (!itens.length) itens = [{ tipo: "treino", nome: "Treino A", feito: true }, { tipo: "cardio", nome: "Cardio", feito: false }, { tipo: "cabelo", nome: "Cabelo", feito: true }, { tipo: "refeicao", nome: "Almoço", feito: true }, { tipo: "refeicao", nome: "Janta", feito: false }, { tipo: "agua", nome: "Água", detalhe: "6 de 8 copos", copos: 6, feito: false }]; return true; }
+    if (!b){ if (!itens.length) itens = [{ tipo: "treino", nome: "Treino A", feito: true }, { tipo: "cardio", nome: "Cardio", feito: false }, { tipo: "cabelo", nome: "Cabelo", feito: true }, { tipo: "refeicao", nome: "Almoço", feito: true }, { tipo: "refeicao", nome: "Janta", feito: false }, { tipo: "agua", nome: "Água", detalhe: "1.780 de 3.000 ml", copos: 1780, feito: false }]; return true; }
     const { data, error } = await b.rpc("ritual_dia", { p_user: uid(), p_data: RL.diaISO() }); if (error){ console.error(error); return false; }
     itens = data || []; return true;
   }
   const BOTAO = { treino: ["fiz", "Fiz"], cardio: ["fiz", "Fiz"], skincare: ["fiz", "Fiz"], meu: ["fiz", "Fiz"], cabelo: ["cuidados", "Abrir"], refeicao: ["dieta", "Abrir"] };
   function pintar(){
     const d = new Date(), faltam = itens.filter(i => !i.feito), feitos = itens.filter(i => i.feito);
-    const linha = (i) => { const n = itens.indexOf(i), [a, t] = BOTAO[i.tipo] || []; return `<div class="dt-al"><span class="lb-n"><span class="ck ${i.feito ? "ok" : ""}"></span><span>${esc(i.nome)}${i.detalhe ? `<span class="sub">${esc(i.detalhe)}</span>` : ""}</span></span>${i.feito ? "" : `<span class="num">${i.tipo === "agua" ? `<button type="button" class="pil" data-agua="1">+1</button><button type="button" class="pil cd-on" data-agua="2">+2</button>` : `<button type="button" class="pil cd-on" data-${a}="${n}">${t}</button>`}</span>`}</div>`; };
+    const linha = (i) => { const n = itens.indexOf(i), [a, t] = BOTAO[i.tipo] || []; return `<div class="dt-al"><span class="lb-n"><span class="ck ${i.feito ? "ok" : ""}"></span><span>${esc(i.nome)}${i.detalhe ? `<span class="sub">${esc(i.detalhe)}</span>` : ""}</span></span>${i.feito ? "" : `<span class="num">${i.tipo === "agua" ? `${window.RL_Agua.recipientes().slice(0, 2).map((x, k) => `<button type="button" class="pil ${k ? "" : "cd-on"}" data-agua="${k}">+ ${esc(x.nome.split(" ")[0])}</button>`).join("")}` : `<button type="button" class="pil cd-on" data-${a}="${n}">${t}</button>`}</span>`}</div>`; };
     return `${topo(d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }), "Fechar o dia")}
       ${!itens.length ? `<div class="c em-breve"><b>Nada pra conferir hoje</b>Escolha o que entra aqui em Mais → Lembrete do dia.</div>` : faltam.length ? `<p class="ajuda">${faltam.length === 1 ? "Falta 1" : `Faltam ${faltam.length}`}. Marque o que fez, o resto pode ficar.</p><div class="c dt-ref">${faltam.map(linha).join("")}</div>` : `<div class="c em-breve"><b>Tudo feito hoje ✓</b>Dia fechado. Bom descanso!</div>`}
       ${feitos.length ? `<p class="secao">Já feito</p><div class="c dt-ref">${feitos.map(linha).join("")}</div>` : ""}<button type="button" class="btn" data-x>${faltam.length ? "Fechar assim mesmo" : "Pronto"}</button>`;
@@ -50,9 +50,9 @@
       if (d.cuidados || d.dieta){ fechar(); return RL.abrirAba(d.cuidados ? "cuidados" : "dieta"); }
       if (d.fiz){ b.disabled = true; if (await fiz(itens[Number(d.fiz)])) des(); else b.disabled = false; return; }
       if (d.agua){
-        const i = itens.find(x => x.tipo === "agua"), meta = perfil().agua_meta_copos || 8, n = i.copos + Number(d.agua), bb = db(); b.disabled = true;
-        if (bb){ const { error } = await bb.from("ritual_agua").upsert({ user_id: uid(), data: RL.diaISO(), copos: n }, { onConflict: "user_id,data" }); if (error){ b.disabled = false; return falhou(error); } }
-        i.copos = n; i.detalhe = `${n} de ${meta} copos`; i.feito = n >= meta; des();
+        const A = window.RL_Agua, i = itens.find(x => x.tipo === "agua"), n = (i.copos || 0) + A.recipientes()[Number(d.agua)].ml; b.disabled = true;
+        if (!(await A.gravar(RL.diaISO(), n))){ b.disabled = false; return; }
+        i.copos = n; i.detalhe = `${A.mil(n)} de ${A.mil(A.meta())} ml`; i.feito = n >= A.meta(); des();
       }
     });
   }
